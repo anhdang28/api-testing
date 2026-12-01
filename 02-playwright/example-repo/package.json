@@ -1,0 +1,16 @@
+{
+  "name": "minishop-api-tests-example",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:demo": "USE_DEMO_SERVER=1 playwright test",
+    "test:fixture": "node --test demo-server.contract.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "demo": "node demo-server.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "22.15.30",
+    "typescript": "5.9.3"
+  }
+}

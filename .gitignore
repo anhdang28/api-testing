@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+playwright-report/
+test-results/
+*.log
+*.har
+*.pem
+*.key
+*.local.postman_environment.json
+newman-out/

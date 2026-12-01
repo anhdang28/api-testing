@@ -1,0 +1,626 @@
+{
+  "info": {
+    "name": "MiniShop QA — checkout regression",
+    "description": "Demo contract, chưa chạy trên server thật. Không export giá trị bí mật.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 Auth",
+      "item": [
+        {
+          "name": "AUTH-01 Login buyer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{buyer_email}}\", \"password\": \"{{buyer_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Loại trạng thái cũ để run fail không vô tình dùng ID/token từ lần trước.",
+                  "['access_token', 'cart_id', 'order_id', 'idempotency_key', 'stock_before', 'admin_token'].forEach(k => pm.environment.unset(k));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('AUTH-01: login trả token', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && typeof body.accessToken === 'string') pm.environment.set('access_token', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Catalog",
+      "item": [
+        {
+          "name": "CAT-01 List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/products?page=1&pageSize=2"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('CAT-01: trang đầu có đúng contract', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.data.length).to.be.at.most(2);",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.pageSize).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INV-01 Stock before",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/inventory/{{sku}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('INV-01: đủ tồn kho trước test', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.availableQty).to.be.a('number').and.at.least(Number(pm.environment.get('qty')));",
+                  "});",
+                  "if (pm.response.code === 200 && Number.isFinite(body.availableQty)) pm.environment.set('stock_before', body.availableQty);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Cart",
+      "item": [
+        {
+          "name": "CART-01 Create cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/carts",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('CART-01: tạo giỏ', () => {",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(body.cartId).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 201 && body.cartId) pm.environment.set('cart_id', body.cartId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CART-02 Add item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/carts/{{cart_id}}/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"sku\":\"{{sku}}\",\"quantity\":{{qty}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CART-02: thêm hai sản phẩm', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CART-03 Read total",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/carts/{{cart_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('CART-03: tổng giỏ theo giá fixture', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.totalAmount).to.eql(Number(pm.environment.get('expected_total')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Checkout",
+      "item": [
+        {
+          "name": "ORD-01 Create order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cartId\": \"{{cart_id}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Sinh một key mới cho mỗi lần chạy toàn bộ luồng; Retry giữ nguyên key này.",
+                  "pm.environment.set('idempotency_key', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const order = pm.response.json();",
+                  "pm.test('ORD-01: tạo đơn pending đúng số tiền', () => {",
+                  "  pm.expect(pm.response.code).to.eql(201);",
+                  "  pm.expect(order.orderId).to.be.a('string').and.not.empty;",
+                  "  pm.expect(order.status).to.eql('PENDING_PAYMENT');",
+                  "  pm.expect(order.totalAmount).to.eql(Number(pm.environment.get('expected_total')));",
+                  "});",
+                  "if (pm.response.code === 201 && order.orderId) pm.environment.set('order_id', order.orderId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ORD-02 Retry same key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"cartId\": \"{{cart_id}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('ORD-02: retry trả cùng orderId', () => {",
+                  "  pm.expect(pm.response.code).to.eql(201); // Hợp đồng giả định MiniShop.",
+                  "  pm.expect(body.orderId).to.eql(pm.environment.get('order_id'));",
+                  "  pm.expect(body.status).to.eql('PENDING_PAYMENT');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ORD-03 Read order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/orders/{{order_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('ORD-03: đọc lại đơn', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.orderId).to.eql(pm.environment.get('order_id'));",
+                  "  pm.expect(body.totalAmount).to.eql(Number(pm.environment.get('expected_total')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INV-01B Stock after retry",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/inventory/{{sku}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('INV-01B: stock không giảm lần hai', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.availableQty).to.eql(Number(pm.environment.get('stock_before')) - Number(pm.environment.get('qty')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "AUTH-02 Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{admin_email}}\", \"password\": \"{{admin_password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('AUTH-02: admin login trả token', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (pm.response.code === 200 && body.accessToken) pm.environment.set('admin_token', body.accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ORD-AUDIT-01 Exactly one order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_token}}"
+              }
+            ],
+            "url": "{{base_url}}/qa/orders?cartId={{cart_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('ORD-AUDIT-01: chỉ một order cho cart', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.total).to.eql(1);",
+                  "  pm.expect(body.data[0].orderId).to.eql(pm.environment.get('order_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 Cleanup",
+      "item": [
+        {
+          "name": "ORD-04 Cancel pending order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders/{{order_id}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ORD-04: hủy đơn pending', () => pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "INV-02 Stock restored",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": "{{base_url}}/inventory/{{sku}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('INV-02: tồn kho phục hồi', () => {",
+                  "  pm.expect(pm.response.code).to.eql(200);",
+                  "  pm.expect(body.availableQty).to.eql(Number(pm.environment.get('stock_before')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 Negative cases",
+      "item": [
+        {
+          "name": "CAT-PAGE-01 Reject pageSize 51",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/products?page=1&pageSize=51"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('CAT-PAGE-01: pageSize ngoài biên bị từ chối', () => {",
+                  "  pm.expect(pm.response.code).to.eql(422);",
+                  "  pm.expect(body.code).to.eql('invalid_page_size');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CAT-AUTH-01 Buyer cannot create product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"id\": \"P-FORBIDDEN\", \"sku\": \"SKU-FORBIDDEN\", \"name\": \"Should not exist\", \"price\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('CAT-AUTH-01: buyer bị từ chối', () => pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CAT-AUTH-02 Denied write has no side effect",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/products/P-FORBIDDEN"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('CAT-AUTH-02: sản phẩm không bị tạo', () => {",
+                  "  pm.expect(pm.response.code).to.eql(404);",
+                  "  pm.expect(body.code).to.eql('not_found');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": []
+}

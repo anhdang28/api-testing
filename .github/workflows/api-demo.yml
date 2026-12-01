@@ -1,0 +1,39 @@
+name: MiniShop API demo regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api-demo:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned Playwright package
+        run: npm install --prefix 02-playwright/example-repo --ignore-scripts --no-audit --no-fund
+      - name: Contract smoke without HTTP
+        run: npm run test:fixture --prefix 02-playwright/example-repo
+      - name: Postman collection fixture check without HTTP
+        run: node 04-postman/collection-fixture-runner.mjs
+      - name: TypeScript typecheck
+        run: npm run typecheck --prefix 02-playwright/example-repo
+      - name: Playwright API regression
+        run: npm run test:demo --prefix 02-playwright/example-repo
+      - name: Newman collection regression
+        shell: bash
+        run: |
+          node 02-playwright/example-repo/demo-server.mjs &
+          demo_pid=$!
+          trap 'kill "$demo_pid" 2>/dev/null || true' EXIT
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if curl --fail --silent http://127.0.0.1:3000/health > /dev/null; then break; fi
+            sleep 1
+          done
+          npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
+            -e 04-postman/example.postman_environment.json \
+            --bail --reporters cli

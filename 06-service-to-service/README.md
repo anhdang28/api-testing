@@ -1,0 +1,91 @@
+# 6. MiniShop tích hợp ví ABC: test ở ranh giới hai service
+
+## Tình huống
+
+Khách đặt đơn `O-101` trị giá **240.000 VND**. MiniShop nhờ ví ABC tạo giao dịch. Trình duyệt chờ rồi timeout, nhưng ví đã ghi nhận thanh toán. Một phút sau ví gửi callback hai lần. Nếu hệ thống chỉ test `POST /orders` trả `201`, QA có thể bỏ sót đơn bị thu tiền hai lần, đơn mãi pending hoặc đơn được đánh dấu paid dù callback giả mạo.
+
+Ví ABC và toàn bộ endpoint dưới đây là **giả định để thiết kế test**. Khi kiểm sản phẩm thật, hai team phải thống nhất contract, sandbox, chữ ký, trạng thái và trách nhiệm đối soát trước khi viết expected result.
+
+Sơ đồ sau mô tả **kiến trúc mục tiêu giả định**, không phải đầy đủ những gì demo server in-memory đã triển khai.
+
+```mermaid
+sequenceDiagram
+    participant B as Buyer
+    participant M as MiniShop
+    participant W as Ví ABC
+    B->>M: POST /orders (cartId, Idempotency-Key)
+    M->>M: Tạo order PENDING_PAYMENT, giữ hàng
+    M->>W: POST /payments/intents (orderId, amount, currency, key)
+    W-->>M: paymentId, PENDING
+    M-->>B: orderId, PENDING_PAYMENT
+    W->>M: POST /webhooks/wallet-abc (event PAID)
+    M->>M: Xác thực, ghi nhận event, cập nhật order
+    M-->>W: 2xx sau khi tiếp nhận bền vững
+    B->>M: GET /orders/{id}
+    M-->>B: PAID
+```
+
+**Expose API** nghĩa là MiniShop mở một endpoint có contract để hệ thống khác gọi vào, ở đây là `POST /webhooks/wallet-abc`. Nó không đồng nghĩa với mở công khai cho mọi người: cần giới hạn truy cập, xác thực thông điệp, HTTPS, vận hành version và giám sát. `POST /payments/intents` là API **ví ABC expose** cho MiniShop gọi ra; webhook là API **MiniShop expose** cho ví gọi vào.
+
+## Hợp đồng tối thiểu phải chốt trước khi test
+
+| Quyết định | Ví dụ MiniShop ↔ ABC | QA hỏi ai? |
+| --- | --- | --- |
+| Định danh | `orderId`, `paymentId`, `eventId`, correlation/request ID | Hai bên map ID thế nào khi retry? |
+| Tiền | Số tiền theo đơn vị nhỏ nhất, `currency=VND`; MiniShop không nhận amount do buyer tự sửa | Ví làm tròn và hoàn tiền ra sao? |
+| Tạo giao dịch | Cùng idempotency key + payload trả cùng `paymentId`; khác payload báo conflict | Key có hiệu lực bao lâu? |
+| Callback | Chữ ký trên **raw body**, timestamp và khoảng thời gian hợp lệ, event ID duy nhất | Thuật toán/khóa xoay vòng và clock skew? |
+| Trạng thái | `PENDING → PAID` khi event hợp lệ; `FAILED`, `EXPIRED`, `REFUNDED` theo state machine đã thống nhất | Có cho phép callback đến sai thứ tự? |
+| Timeout/retry | Timeout không xác nhận giao dịch thất bại; query status/đối soát trước khi tạo mới | Ai retry, số lần, backoff, dead letter? |
+| Response webhook | Trả 2xx sau khi event được ghi nhận bền vững; xử lý nặng qua queue nếu cần | Ví retry khi non-2xx như thế nào? |
+
+Các ví dụ về xác thực webhook, giao trùng và thứ tự sự kiện có trong [tài liệu Stripe về webhook](https://docs.stripe.com/webhooks); đó là **nguồn tham khảo về nguyên tắc**, không phải đặc tả của ví ABC. Quy tắc idempotency cũng phải lấy từ hợp đồng thực tế; [Stripe mô tả một cách triển khai](https://docs.stripe.com/api/idempotent_requests).
+
+## Bộ case QA ở hai phía
+
+| Tình huống | Cách kích thích | Oracle cần kiểm |
+| --- | --- | --- |
+| Happy path | Tạo đơn → tạo intent → ví báo thành công | Một order, một payment, đúng 240.000 VND, `PAID`, reservation đúng |
+| Buyer retry checkout | Gửi lại cùng key/payload sau timeout | Cùng order/payment; không giữ hàng hoặc thu tiền thêm lần nữa |
+| MiniShop retry gọi ví | Giả timeout sau khi ví đã tạo intent | Truy vấn/dùng lại cùng key; không có hai `paymentId` có thể thu tiền |
+| Callback giả mạo | Sai chữ ký, body bị sửa, timestamp ngoài cửa sổ | 4xx theo contract; không đổi order/payment; không lộ secret |
+| Callback trùng | Gửi lại cùng `eventId` 2–3 lần | Chỉ một chuyển trạng thái/ledger entry; phản hồi retry theo contract |
+| Callback sai thứ tự | `FAILED` đến sau `PAID`, hoặc event cũ đến sau event mới | State machine quyết định rõ; không đưa `PAID` lùi về `FAILED` vô cớ |
+| Sai amount/currency/orderId | Callback hợp lệ về chữ ký nhưng payload không khớp đơn | Không đánh dấu paid; tạo cảnh báo đối soát, lưu evidence an toàn |
+| Không nhận callback | Ví đã thu tiền nhưng webhook bị mất/timeout | Job đối soát tìm và sửa sai lệch theo chính sách; không tự đoán thất bại |
+| Inventory lỗi giữa luồng | Order tạo rồi giữ hàng thất bại | Không có đơn đã paid nhưng không có hàng; bù trừ/hoàn tiền nếu cần |
+| Concurrency | Hai request checkout cùng cart hoặc hai buyer tranh tồn kho | Không bán vượt tồn; trạng thái cuối và ledger nhất quán |
+| Contract thay đổi | Ví thêm field, bỏ field bắt buộc, đổi kiểu amount | Consumer/provider contract test phát hiện breaking change trước deploy |
+| Hiệu năng và giới hạn | Burst callback, rate limit, ví chậm | Queue/timeout/backoff không mất event; ngưỡng lấy từ SLO đã chốt |
+
+**Case chi tiết PAY-WEBHOOK-03 — callback lặp:** Tạo một order pending và một intent trong sandbox. Ký callback thành công bằng bộ fixture/secret test của ABC; gửi cùng raw body, signature và `eventId` hai lần. Kiểm cả hai HTTP response theo contract; sau đó đọc order và payment ledger bằng API/read-only query độc lập. Expected: order `PAID`, **một** bản ghi ghi nhận tiền, **một** lần chuyển trạng thái, amount/currency/paymentId khớp. Nếu chỉ thấy hai response 2xx, case chưa đủ bằng chứng. Dọn order/fixture theo cơ chế sandbox và ghi lại event ID đã dùng.
+
+### Thực hành bằng demo server trong repo
+
+[Test Playwright webhook](../02-playwright/example-repo/tests/webhook.spec.ts) tạo order pending, rồi gửi tuần tự: chữ ký sai → timestamp cũ → amount không khớp → event PAID hợp lệ → cùng event gửi lại → cùng `eventId` nhưng nội dung khác. Sau đó đọc `/orders/{id}` và `/qa/payments?orderId=...` bằng admin để chứng minh order `PAID` và đúng **một ledger entry**. [Fixture smoke Node](../02-playwright/example-repo/demo-server.contract.test.mjs) kiểm luồng cốt lõi mà không cần mở cổng.
+
+Hợp đồng **chỉ của demo**: header `X-Wallet-Timestamp` là Unix seconds, chấp nhận lệch tối đa 300 giây; `X-Wallet-Signature` là hex HMAC-SHA256 trên chuỗi `timestamp + "." + rawBody`, secret giả `demo-webhook-secret`. Ví ABC thật có thể dùng chuẩn ký khác; không mang thuật toán/giới hạn demo sang sản phẩm mà chưa đọc spec. Demo chưa có `POST /payments/intents`, ví sandbox, refund, queue, job reconciliation hay multi-instance storage. Test code ở đây kiểm **MiniShop nhận webhook**, không chứng minh ví thật đã thu tiền.
+
+### Đối soát: bảng mà QA muốn nhìn thấy
+
+| Order MiniShop | Payment ledger | Dữ liệu ví ABC | Quyết định QA |
+| --- | --- | --- | --- |
+| `O-101 PAID, 240000 VND` | Một row `PAID, 240000 VND` | Một giao dịch thành công cùng `paymentId` | Khớp nếu ID/currency cũng đúng |
+| `O-102 PENDING` | Không có row | Ví báo đã thu `240000 VND` | Sai lệch P0: tra webhook mất, query provider, không tự tạo intent mới |
+| `O-103 PAID, 240000 VND` | Hai row cho cùng event/payment | Một giao dịch | Sai lệch P0: duplicate ledger; kiểm idempotency và báo tài chính |
+| `O-104 PAID, 240000 VND` | Một row `PAID, 240000 VND` | Ví chỉ thu `120000 VND` | Sai amount: chặn hoàn tất/điều tra theo chính sách, không coi count khớp là đủ |
+
+Các dòng là **tình huống minh họa**, không phải dữ liệu chạy. Đối soát cần một snapshot cùng khoảng thời gian, map `orderId/paymentId`, loại tiền, amount, trạng thái cuối, lần retry và nguồn sự thật của provider. Khi provider trễ, dùng trạng thái “đang chờ đối soát” với SLA đã chốt; không kết luận failed chỉ vì chưa có callback.
+
+## Cách tổ chức test giữa hai team
+
+1. **Chốt contract** bằng OpenAPI/schema và ví dụ lỗi, chữ ký, trạng thái, retry. Consumer team MiniShop sở hữu kỳ vọng của mình; provider team ABC xác nhận khả năng đáp ứng. [Pact](https://docs.pact.io/) có thể kiểm contract consumer/provider, nhưng không thay thế test thanh toán thật ở sandbox.
+2. **Test ở nhiều lớp:** unit cho state machine/chữ ký, component với fake wallet cho failure injection, contract test hai phía, end-to-end sandbox cho luồng tiền và reconciliation. Không phụ thuộc duy nhất vào môi trường ví bên ngoài trong mỗi PR.
+3. **Quan sát bằng correlation ID:** nối request tạo đơn, intent, event, ledger và job đối soát. Log ẩn token, signature, dữ liệu khách; lưu ID và timestamp đủ để điều tra.
+4. **Đối soát định kỳ:** so tập đơn `PAID` với payment ledger và dữ liệu ví; báo các ca `paid ở ví / pending ở MiniShop`, sai amount, orphan payment. Quy định owner và cách xử lý thủ công trước khi release.
+
+**Rollback khác bù trừ:** transaction trong một database có thể rollback khi lỗi trước commit. Sau khi ví đã thu tiền, MiniShop không thể rollback database để “xóa” khoản thu ở ví; phải dùng nghiệp vụ bù trừ như refund/reversal có trạng thái và bằng chứng riêng. Đây là điểm cần test cùng với timeout và retry.
+
+## Rút ra kiến thức
+
+Test service-to-service là kiểm **hợp đồng + ranh giới tin cậy + trạng thái cuối**, không chỉ status từng request. API expose cần xác thực và version; luồng bất đồng bộ cần idempotency, state machine và đối soát. Rủi ro chi tiết tham khảo [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) và [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html).
