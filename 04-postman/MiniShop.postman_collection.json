@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MiniShop QA — checkout regression",
-    "description": "Demo contract, chưa chạy trên server thật. Không export giá trị bí mật.",
+    "description": "MiniShop demo contract (in-memory fixture dùng để thực hành, không phải hệ thống production). Không export giá trị bí mật.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [

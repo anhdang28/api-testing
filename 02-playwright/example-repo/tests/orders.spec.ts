@@ -76,3 +76,42 @@ test('ORD-IDEM-02: cùng key nhưng cart khác bị từ chối và không giữ
     expect((await request.post(`/orders/${orderId}/cancel`, { headers: buyer.headers })).status()).toBe(200);
   }
 });
+
+test('ORD-BOUND-01: quantity vượt tồn kho (3 > 2) bị từ chối khi checkout, không giữ hàng', async ({ request }) => {
+  const buyer = await login(request, 'buyer');
+  const admin = await login(request, 'admin');
+  const cartId = await cartWithItem(request, buyer.headers, 3);
+  const response = await request.post('/orders', {
+    headers: { ...buyer.headers, 'Idempotency-Key': randomUUID() },
+    data: { cartId }
+  });
+  expect(response.status()).toBe(409);
+  expect((await response.json()).code).toBe('insufficient_stock');
+  const audit = await request.get(`/qa/orders?cartId=${cartId}`, { headers: admin.headers });
+  expect((await audit.json()).total).toBe(0);
+  const stock = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
+  expect((await stock.json()).availableQty).toBe(2);
+});
+
+test('ORD-SEC-01: client gửi đè totalAmount/status/owner không thay đổi dữ liệu server tính', async ({ request }) => {
+  const buyer = await login(request, 'buyer');
+  const cartId = await cartWithItem(request, buyer.headers, 2);
+  const response = await request.post('/orders', {
+    headers: { ...buyer.headers, 'Idempotency-Key': randomUUID() },
+    data: { cartId, totalAmount: 1, status: 'PAID', owner: 'U-102' }
+  });
+  expect(response.status()).toBe(201);
+  const created = await response.json() as { orderId: string; status: string; totalAmount: number };
+  expect(created.totalAmount).toBe(240_000);
+  expect(created.status).toBe('PENDING_PAYMENT');
+  try {
+    const read = await request.get(`/orders/${created.orderId}`, { headers: buyer.headers });
+    expect(read.status()).toBe(200);
+    const order = await read.json() as { owner: string; status: string; totalAmount: number };
+    expect(order.owner).toBe('U-101');
+    expect(order.status).toBe('PENDING_PAYMENT');
+    expect(order.totalAmount).toBe(240_000);
+  } finally {
+    expect((await request.post(`/orders/${created.orderId}/cancel`, { headers: buyer.headers })).status()).toBe(200);
+  }
+});

@@ -21,7 +21,28 @@ npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
   --bail --reporters cli
 ```
 
-Demo environment có credential **giả**, URL `127.0.0.1:3000` và stock ban đầu 2. Restart server trước lần chạy kế tiếp; không export environment đã có access token vào Git. [Workflow CI thật trong repo](../.github/workflows/api-demo.yml) chạy fixture smoke, Playwright và Newman trên cùng demo. Workflow hiện là code để review; trong workspace này cổng localhost bị chặn nên chưa xác nhận CI qua HTTP.
+Demo environment có credential **giả**, URL `127.0.0.1:3000` và stock ban đầu `2`. Restart server trước lần chạy kế tiếp; không export environment đã có access token vào Git.
+
+**Kết quả chạy thực tế trên local demo (`newman@6.2.3`):**
+
+```text
+┌─────────────────────────┬─────────────────┬─────────────────┐
+│                         │        executed │          failed │
+├─────────────────────────┼─────────────────┼─────────────────┤
+│              iterations │               1 │               0 │
+│                requests │              17 │               0 │
+│            test-scripts │              17 │               0 │
+│      prerequest-scripts │               2 │               0 │
+│              assertions │              17 │               0 │
+└─────────────────────────┴─────────────────┴─────────────────┘
+```
+
+[Workflow CI trong repo](../.github/workflows/api-demo.yml) chạy tự động 5 lớp kiểm tra trên mỗi `push` / `pull_request`:
+1. `npm ci --ignore-scripts` (khóa version theo `package-lock.json`)
+2. Node contract fixture smoke (`5/5` tests không cần HTTP)
+3. Postman collection fixture check (`17/17` requests, `44` checks)
+4. TypeScript strict typecheck (`tsc --noEmit`) + Playwright API regression (`14/14` HTTP tests)
+5. Khởi chạy `demo-server.mjs`, chờ `/health` sẵn sàng, rồi chạy Newman CLI (`17/17` HTTP requests với `--bail`) và tự dọn process qua `trap EXIT`.
 
 ## Chạy trên staging của sản phẩm thật
 
@@ -58,3 +79,7 @@ Secret phải do CI secret store cấp. Raw JSON report có thể chứa token, 
 ## Khi nào dùng Newman, khi nào chuyển công cụ?
 
 Newman hợp với collection **v2.1** đã được team duy trì. [Postman nói collection v3 của phiên bản hiện hành cần Postman CLI](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli); kiểm format export trước khi chọn runner. Nếu suite có fixture phức tạp, type checking, song song và review diff thường xuyên, Playwright/pytest/REST Assured có thể dễ bảo trì hơn. Performance test dùng công cụ tải riêng; một Newman run thành công không chứng minh SLO.
+
+---
+
+[← Phần 4: Postman](../04-postman/README.md) · [🏠 Trang chủ](../README.md) · [Phần 6: Hai Service Giao Tiếp →](../06-service-to-service/README.md)

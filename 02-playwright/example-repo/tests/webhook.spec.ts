@@ -61,4 +61,11 @@ test('PAY-WEBHOOK-03: sai chữ ký bị chặn; callback lặp chỉ ghi ledger
   const entries = await ledger.json() as { total: number; data: { amount: number; currency: string }[] };
   expect(entries.total).toBe(1);
   expect(entries.data[0]).toMatchObject({ amount: 240000, currency: 'VND' });
+
+  // State transition guard: PAID order cannot be cancelled via buyer cancel endpoint.
+  const cancelPaid = await request.post(`/orders/${orderId}/cancel`, { headers: buyer.headers });
+  expect(cancelPaid.status()).toBe(409);
+  expect((await cancelPaid.json()).code).toBe('invalid_order_state');
+  const stockAfterCancelAttempt = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
+  expect((await stockAfterCancelAttempt.json()).availableQty).toBe(0);
 });

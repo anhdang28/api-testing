@@ -28,3 +28,7 @@ MiniShop có ba nhu cầu khác nhau: QA cần **khám phá** một endpoint m�
 Đây là **khuyến nghị suy ra từ đặc tính công cụ**, không phải bảng xếp hạng thị trường. Chọn sau khi xem: ngôn ngữ hệ thống, quyền truy cập môi trường, độ khó setup data, thời gian bảo trì, khả năng CI và kỹ năng của QA. Người mới có thể bắt đầu bằng Postman; QA biết code có thể sớm chuyển critical regression sang Playwright/pytest/REST Assured tùy stack.
 
 **Nguồn:** [Postman test scripts](https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts) · [Newman](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman) · [Postman CLI so với Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) · [Playwright API](https://playwright.dev/docs/api-testing) · [REST Assured](https://rest-assured.io/docs/usage/) · [Pact](https://docs.pact.io/) · [k6](https://grafana.com/docs/k6/latest/testing-guides/api-load-testing/).
+
+---
+
+[← Template QA](templates.md) · [🏠 Trang chủ](../README.md) · [Phần 2: Playwright API Automation →](../02-playwright/README.md)

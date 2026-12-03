@@ -6,7 +6,7 @@ Trong kịch bản giả định, một agent đọc 20 endpoint trong luồng M
 
 ## 3.0. Đo tác dụng trong một dự án cụ thể
 
-Giả sử luồng MiniShop ↔ ví ABC có [20 endpoint](../01-api-testing/README.md). Bảng sau là **mô hình tính thử**, không phải kết quả dự án Annie đã làm:
+Giả sử luồng MiniShop ↔ ví ABC có [20 endpoint](../01-api-testing/README.md). Bảng sau là **mô hình tính thử (minh họa phương pháp đo ROI)**, không phải số liệu từ một dự án production cụ thể:
 
 | Bước | Cách tính minh họa | Ý nghĩa |
 | --- | --- | --- |
@@ -21,7 +21,13 @@ Nếu tốn 60 giờ xây bộ automation và 4 giờ/tháng bảo trì, với 4
 
 **Chỉ số nên theo dõi cùng nhau:** số yêu cầu rủi ro cao có case và run mới; số regression được bắt trước release; thời gian từ code change đến feedback; tỉ lệ test flaky/xanh giả; thời gian QA điều tra fail; lỗi lọt production; chi phí bảo trì. `PASS/total` một mình không chứng minh feature mới không ảnh hưởng feature cũ.
 
-**Đừng trộn các loại coverage:** chốt trước tập `N` yêu cầu đã xác nhận trong scope. Với cùng mẫu số đó, báo `D/N` (đã thiết kế đầy đủ), `A/N` (đã có test automation được review) và `V/N` (đã kiểm chứng bằng run/evidence mới). Một yêu cầu còn thiếu biến thể quan trọng chưa được tính là đủ ở mức tương ứng. 1.000 case AI đề xuất chỉ là **candidate inventory**; không làm tăng `V/N`. Cách phân biệt này được đối chiếu với tài liệu thiết kế test/coverage tổng quát sẵn có trên máy Annie.
+> [!IMPORTANT]
+> **Đừng trộn các loại coverage:** Chốt trước tập `N` yêu cầu đã xác nhận trong scope. Với cùng mẫu số đó, tách rõ 3 chỉ số theo chuẩn traceability:
+> - `D/N` — đã thiết kế đầy đủ test case (có expected source & oracle)
+> - `A/N` — đã có test automation được review
+> - `V/N` — đã kiểm chứng bằng lần chạy mới có evidence
+>
+> Một yêu cầu còn thiếu biến thể rủi ro cao chưa được tính là đủ ở mức tương ứng. 1.000 case AI đề xuất chỉ là **candidate inventory**, không làm tăng `V/N`.
 
 ## 3.1. Thiết lập và làm việc với Codex, Antigravity, Claude Code
 
@@ -79,3 +85,7 @@ Sau khi QA chốt expected, mới yêu cầu agent viết test cho case đã ch�
 Reviewer không tự “approve” nghiệp vụ thay QA. Nếu không chạy được test, ghi **NOT RUN** cùng nguyên nhân; không suy ra PASS từ việc code nhìn có vẻ đúng.
 
 **Nguồn:** [OpenAI/Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Antigravity agent skills](https://antigravity.google/docs/skills) · [Claude Code skills](https://code.claude.com/docs/en/skills).
+
+---
+
+[← Phần 2: Playwright API Automation](../02-playwright/README.md) · [🏠 Trang chủ](../README.md) · [Đọc tiếp: AI Review Playbook →](review-playbook.md) · [Phần 4: Postman →](../04-postman/README.md)

@@ -36,3 +36,31 @@ test('AUTH-BOLA-01: buyer khác không đọc được order của U-101', async
     expect((await request.post(`/orders/${orderId}/cancel`, { headers: buyer.headers })).status()).toBe(200);
   }
 });
+
+test('AUTH-LOGOUT-01: logout thu hồi access token ngay lập tức', async ({ request }) => {
+  const buyer = await login(request, 'buyer');
+  const logout = await request.post('/auth/logout', { headers: buyer.headers });
+  expect(logout.status()).toBe(200);
+  const afterLogout = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
+  expect(afterLogout.status()).toBe(401);
+});
+
+test('AUTH-BOLA-02: buyer khác không thể hủy order của U-101 và trạng thái không đổi', async ({ request }) => {
+  const buyer = await login(request, 'buyer');
+  const other = await login(request, 'other');
+  const cartId = await cartWithItem(request, buyer.headers, 1);
+  const created = await request.post('/orders', {
+    headers: { ...buyer.headers, 'Idempotency-Key': randomUUID() }, data: { cartId }
+  });
+  expect(created.status()).toBe(201);
+  const { orderId } = await created.json() as { orderId: string };
+  try {
+    const attempt = await request.post(`/orders/${orderId}/cancel`, { headers: other.headers });
+    expect(attempt.status()).toBe(404);
+    const ownerRead = await request.get(`/orders/${orderId}`, { headers: buyer.headers });
+    expect(ownerRead.status()).toBe(200);
+    expect((await ownerRead.json()).status).toBe('PENDING_PAYMENT');
+  } finally {
+    expect((await request.post(`/orders/${orderId}/cancel`, { headers: buyer.headers })).status()).toBe(200);
+  }
+});

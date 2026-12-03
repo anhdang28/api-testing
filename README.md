@@ -1,46 +1,132 @@
-# API Testing qua câu chuyện MiniShop
+# API Testing — MiniShop Lab
 
-Một khách hàng bấm **Thanh toán**. Trang web chờ quá lâu nên họ bấm lần nữa. Hai đơn hàng xuất hiện, nhưng ví điện tử chỉ báo một giao dịch thành công. QA phải hỏi: request nào được gửi hai lần, server đã tạo mấy đơn, tiền và tồn kho có khớp không, callback đến trễ thì trạng thái nào đúng?
+![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-API_Testing-2EAD33?logo=playwright&logoColor=white)
+![Postman](https://img.shields.io/badge/Postman_%26_Newman-v2.1-FF6C37?logo=postman&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
 
-Repo này dùng một **phần mềm bán hàng giả định tên MiniShop** để đi từ tình huống thực tế đến test case, code, công cụ và nguyên lý. Các thông số, endpoint và số liệu trong ví dụ là giả định để học cách tư duy; **không phải thành tích hoặc dự án đi làm của Annie**. Khi Annie có tình huống được phép chia sẻ, ví dụ giả định sẽ được bổ sung bằng case study đã ẩn danh và có bằng chứng.
+> **Một response `201 Created` vẫn có thể là bug.**  
+> Repo tổng hợp kiến thức, tư duy thiết kế test và code thực hành kiểm thử API qua hệ thống mô phỏng **MiniShop ↔ Ví điện tử ABC** — đi từ bài toán nghiệp vụ rủi ro cao (đặt trùng đơn, trừ kho sai, phân quyền BOLA, webhook trễ/lặp) đến automation bằng **Playwright**, **Postman**, **Newman**, **CI/CD** và quy trình **dùng AI có kiểm chứng**.
 
-## Đọc theo câu chuyện, không theo giáo trình
+> [!NOTE]
+> **Minh bạch phạm vi:** MiniShop và ví điện tử ABC là hệ thống giả định (in-memory demo) được thiết kế để học tập, chia sẻ kiến thức và minh họa tư duy QA — không phải dữ liệu hay dự án production của công ty.
 
-| Phần | Câu hỏi dẫn đường | Nội dung |
-| --- | --- | --- |
-| [1. Kiến thức API testing](01-api-testing/README.md) | Vì sao một response `201` vẫn có thể là bug? | 20 endpoint, [casebook](01-api-testing/casebook.md), [12 tình huống nâng cao](01-api-testing/advanced-scenarios.md), template và chọn công cụ |
-| [2. Playwright API automation](02-playwright/README.md) | Làm sao bắt lỗi tạo hai đơn khi retry? | Demo server, test code cho auth, checkout, concurrency, webhook và fixture smoke |
-| [3. API testing với AI](03-ai/README.md) | 1.000 case do AI sinh ra có thật sự hữu ích? | Đo hiệu quả, Codex/Antigravity/Claude Code, skill và [review playbook](03-ai/review-playbook.md) |
-| [4. Postman](04-postman/README.md) | Làm sao cả nhóm chạy cùng một luồng nhiều API? | Collection 17 request, environment, script, audit và case âm |
-| [5. Newman](05-newman/README.md) | Chạy lại collection trong CI như thế nào? | Lệnh chạy, report, exit code và [workflow CI](.github/workflows/api-demo.yml) |
-| [6. Hai service giao tiếp](06-service-to-service/README.md) | Ví ABC gửi callback trễ hoặc lặp thì sao? | API expose, contract, webhook, đối soát và xử lý lỗi liên service |
+---
 
-## Quy ước của toàn repo
+## Bài toán trung tâm
 
-- Mỗi chủ đề bắt đầu bằng **tình huống → quyết định QA → case/code → kiến thức rút ra**. Có thể giải thích lý thuyết song song khi nó giúp hiểu quyết định.
-- `MiniShop` và ví `ABC` là hư cấu. Expected result của ví dụ chỉ có giá trị trong **hợp đồng giả định** được ghi tại [phần 1](01-api-testing/README.md).
-- **Case cần cân nhắc** khác với **case đã chạy**. Không ghi PASS, phần trăm coverage hay thời gian tiết kiệm nếu chưa có run/evidence thật.
-- Không đưa token, dữ liệu khách hàng, URL nội bộ hoặc tài liệu dự án thương mại lên repo public.
+Khách hàng thêm 2 áo `SKU-RED` (tồn kho = 2, giá 120.000 VND/áo) vào giỏ rồi bấm **Thanh toán**. Trình duyệt chờ lâu và timeout nên họ bấm lần nữa. Nếu chỉ kiểm tra HTTP `201 Created`, bộ test dễ **xanh giả** trong khi hệ thống tạo 2 đơn hàng, giữ tồn kho sai hoặc ghi nhận 2 giao dịch ví.
 
-## Chạy thử ngay
-
-```bash
-cd 02-playwright/example-repo
-npm run test:fixture  # Node built-in, không cần cài package/mở localhost
-cd ../..
-node 04-postman/collection-fixture-runner.mjs  # 17 request qua handler, không phải Newman
-cd 02-playwright/example-repo
-npm install
-npm run typecheck
-npm run test:demo     # Playwright tự bật MiniShop demo ở 127.0.0.1:3000
+```mermaid
+flowchart LR
+    Buyer["Buyer / Admin"] -->|REST API + JWT| MiniShop["MiniShop API<br/>(Auth · Catalog · Cart · Order)"]
+    MiniShop -->|Reserve / Release| Inventory["Inventory<br/>(Stock = 2)"]
+    MiniShop -->|POST /payments/intents| Wallet["Ví điện tử ABC<br/>(External Service)"]
+    Wallet -->|POST /webhooks/wallet-abc<br/>HMAC-SHA256 + Event ID| MiniShop
+    MiniShop -->|Independent Oracle| Audit["Audit & Ledger<br/>(/qa/orders · /qa/payments)"]
 ```
 
-Demo chỉ là **fixture in-memory**, không chứng minh năng lực của một hệ thống bán hàng thật. [Kết quả kiểm chứng trong phiên](02-playwright/example-repo/verification.md) phân biệt phần đã chạy với Playwright/Newman chưa chạy được trong sandbox hiện tại. Muốn chạy Postman/Newman, bật demo server riêng theo [hướng dẫn](05-newman/README.md).
+---
 
-Ý tưởng về lộ trình học có tham khảo [api-testing-tutorial](https://github.com/hongbietcode/api-testing-tutorial); nội dung ở đây được viết lại theo hướng kể chuyện và thiết kế test có bằng chứng. Nguồn kỹ thuật chính được dẫn ngay trong từng phần.
+## Lộ trình nội dung (6 phần)
 
-## Đưa kinh nghiệm của Annie vào portfolio
+| Phần | Trọng tâm kiến thức | Tài liệu & thực hành |
+| --- | --- | --- |
+| **[1. Kiến thức API Testing](01-api-testing/README.md)** | Phân tích hợp đồng API, kỹ thuật thiết kế test (ISTQB), bảo mật (OWASP API Top 10) & chọn oracle | 20 endpoint, [Casebook](01-api-testing/casebook.md), [12 tình huống nâng cao](01-api-testing/advanced-scenarios.md), [Template](01-api-testing/templates.md), [Chọn công cụ](01-api-testing/tools.md) |
+| **[2. Playwright API Automation](02-playwright/README.md)** | Tự động hóa API không mở browser: idempotency, BOLA, RBAC, mass assignment, concurrency & webhook | [Demo server in-memory](02-playwright/example-repo/README.md), 14 Playwright HTTP specs & 5 Node contract smoke tests |
+| **[3. API Testing với AI](03-ai/README.md)** | Quy trình 2 lượt agent (thiết kế → tìm phản ví dụ), tránh coverage ảo và xanh giả | Mô hình đo ROI, setup Codex / Antigravity / Claude Code, [Review Playbook](03-ai/review-playbook.md), [Skill mẫu](03-ai/api-testing-skill/SKILL.md) |
+| **[4. Postman](04-postman/README.md)** | Chạy luồng nhiều API có chaining biến, negative cases và kiểm tra side effect | [Collection 17 request](04-postman/MiniShop.postman_collection.json), environment mẫu & fixture runner |
+| **[5. Newman & CI](05-newman/README.md)** | Chạy collection v2.1 trên CLI/CI, xử lý `--bail`, exit code, cleanup và bảo mật report | Lệnh chạy local/staging & [GitHub Actions workflow](.github/workflows/api-demo.yml) |
+| **[6. Hai Service Giao Tiếp](06-service-to-service/README.md)** | Kiểm thử ranh giới service: expose API, HMAC webhook, replay/duplicate, contract & đối soát | Sequence diagram, bảng đối soát tài chính & chiến lược test nhiều lớp |
 
-Mỗi khi có một case được phép công bố, thêm vào phần liên quan theo mẫu ngắn: **bối cảnh và rủi ro → Annie đã quyết định/test gì → evidence đã ẩn danh → kết quả đo được → điều rút ra**. Nếu chưa được phép chia sẻ số liệu hoặc kiến trúc, giữ câu chuyện MiniShop và ghi rõ đó là mô phỏng. Cách ghi evidence, đối chiếu dữ liệu trước/sau và phân biệt case đã thiết kế với case đã chạy cũng được tham khảo từ bộ tài liệu QA tổng quát có sẵn trên máy; repo này không chép tài liệu hay dữ liệu của dự án riêng.
+---
 
-**Năng lực thể hiện qua bản thiết kế hiện tại:** chọn retry/idempotency vì rủi ro thu tiền hoặc giữ hàng hai lần; dùng order ID **cộng với** tồn kho và ledger làm oracle; tách test ổn định với fake wallet khỏi test callback bất đồng bộ; ghi rõ gap khi chưa có API đếm order/reservation. Đây là các **quyết định thiết kế cho ví dụ**, chưa phải bằng chứng đã triển khai trong một công ty. Khi thêm case thật, thay nhận định bằng phạm vi Annie trực tiếp làm, run ID và tác động đo được.
+## Điểm nổi bật & Năng lực QA thể hiện trong repo
+
+- **Thiết kế test dựa trên rủi ro & hợp đồng (Risk-based & Contract-driven):** Mọi expected result đều gắn nguồn hợp đồng, tách bạch rõ `CONFIRMED` / `INFERRED` / `OPEN QUESTION` thay vì đoán theo response trả về.
+- **Chống "xanh giả" bằng Oracle độc lập:** Không dừng ở status code; mỗi case kiểm tra trạng thái cuối và side effect (đếm order qua admin audit, đối chiếu tồn kho trước/sau, kiểm tra payment ledger và xác nhận denied write trả `404` khi đọc lại).
+- **Bao phủ rủi ro thực tế (Functional + Security + Reliability):** Idempotency key retry & conflict (`409`), BOLA/IDOR (`U-102` đọc/hủy đơn `U-101`), RBAC (`403`), Mass Assignment (chống sửa `totalAmount`/`status`/`owner`), token rotation/revocation, concurrency tranh stock cuối và webhook HMAC-SHA256 + replay window.
+- **Tự động hóa đa công cụ & sẵn sàng CI:** Cùng một hợp đồng MiniShop được kiểm chứng song song bằng **Node built-in test runner**, **Playwright API (`TypeScript strict`)**, **Postman Collection v2.1** và **Newman CLI** trong cùng [pipeline CI](.github/workflows/api-demo.yml).
+- **Ứng dụng AI có kỷ luật kỹ thuật:** Có [Skill](03-ai/api-testing-skill/SKILL.md) và [Review Playbook](03-ai/review-playbook.md) dùng lượt agent thứ hai tìm phản ví dụ để bắt assertion lỏng, case trùng và coverage ảo.
+
+---
+
+## Kết quả kiểm chứng thực tế (Local Demo)
+
+Chi tiết đầy đủ môi trường, lệnh chạy và phạm vi giới hạn xem tại [verification.md](02-playwright/example-repo/verification.md).
+
+| Hạng mục kiểm tra | Lệnh thực thi | Kết quả | Phạm vi xác nhận |
+| --- | --- | --- | --- |
+| Node Contract Fixture | `npm run test:fixture` | **5/5 PASS** | Retry, webhook HMAC/duplicate, auth/BOLA, concurrency, invalid JSON |
+| Postman Fixture Runner | `node 04-postman/collection-fixture-runner.mjs` | **17/17 PASS** (44 checks) | Biến môi trường, chaining & assertion scripts (không HTTP) |
+| TypeScript Strict Check | `npm run typecheck` | **0 errors** | Toàn bộ Playwright specs & config (`strict: true`) |
+| Playwright API Suite (HTTP) | `npm run test:demo` | **14/14 PASS** (~514ms) | Auth/logout/BOLA, idempotency, boundary, mass assignment, concurrency, webhook |
+| Newman CLI Regression (HTTP) | `npx newman@6.2.3 run ...` | **17/17 PASS** (17 assertions) | Toàn bộ 6 folder trên `http://127.0.0.1:3000` |
+
+> [!IMPORTANT]
+> Kết quả trên xác nhận **demo server in-memory** chạy local. Các bài toán production như distributed race trên nhiều instance/DB, sandbox ví ABC thật, load/SLO và GitHub Actions run trên remote được tách bạch rõ là ngoài phạm vi local demo.
+
+---
+
+## Chạy thử nhanh (Quick Start)
+
+Yêu cầu: **Node.js 22+** (khuyến nghị).
+
+```bash
+# 1. Chạy contract smoke test không cần cài package hay mở cổng localhost
+npm run test:fixture --prefix 02-playwright/example-repo
+
+# 2. Chạy 17 request Postman qua handler trực tiếp (không cần Newman)
+node 04-postman/collection-fixture-runner.mjs
+
+# 3. Cài dependency và chạy đầy đủ Typecheck + 14 Playwright API tests qua HTTP
+cd 02-playwright/example-repo
+npm ci --ignore-scripts
+npm run typecheck
+npm run test:demo
+```
+
+Chạy **Newman CLI** với demo server (mở 2 terminal từ gốc repo):
+
+```bash
+# Terminal 1: Khởi chạy MiniShop demo server tại http://127.0.0.1:3000
+npm run demo --prefix 02-playwright/example-repo
+
+# Terminal 2: Chạy collection 17 request bằng Newman
+npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
+  -e 04-postman/example.postman_environment.json \
+  --bail --reporters cli
+```
+
+---
+
+## Cấu trúc thư mục
+
+```text
+api-testing/
+├── .github/workflows/api-demo.yml        # CI pipeline: fixture + typecheck + Playwright + Newman
+├── 01-api-testing/                       # Lý thuyết, 20 endpoint, casebook, 12 tình huống, template & tools
+├── 02-playwright/
+│   ├── README.md                         # Chiến lược chọn lớp test & review automation code
+│   └── example-repo/                     # MiniShop demo server, 14 Playwright specs, verification log
+├── 03-ai/
+│   ├── README.md                         # Đo ROI, setup Codex / Antigravity / Claude Code
+│   ├── review-playbook.md                # Quy trình 2 lượt agent & chống xanh giả
+│   └── api-testing-skill/                # Reusable SKILL.md + thư viện common cases
+├── 04-postman/                           # Collection v2.1 (17 requests), environment mẫu & fixture runner
+├── 05-newman/                            # Chạy Newman local/staging/CI, xử lý --bail & bảo mật report
+└── 06-service-to-service/                # Tích hợp MiniShop ↔ ví ABC: webhook, contract & đối soát
+```
+
+---
+
+## Nguyên tắc biên soạn
+
+- **Không tự đoán expected:** Expected result bám sát hợp đồng giả định ở [phần 1](01-api-testing/README.md); điểm chưa chốt được đánh dấu là `OPEN QUESTION`.
+- **Không ghi nhận coverage ảo:** Tách bạch giữa **case đã thiết kế**, **case đã code** và **case đã chạy có evidence**.
+- **An toàn dữ liệu:** Không commit token thật, mật khẩu thật, dữ liệu người dùng hay URL nội bộ; toàn bộ tài khoản demo dùng hậu tố `.test` và secret công khai dành riêng cho fixture.
+
+---
+
+*Lộ trình học có tham khảo ý tưởng tổng quan từ [api-testing-tutorial](https://github.com/hongbietcode/api-testing-tutorial) và được xây dựng lại theo hướng kể chuyện, thực hành có oracle và dẫn chiếu nguồn kỹ thuật gốc (RFC 9110, ISTQB CTFL v4.0.1, OpenAPI, OWASP API Security Top 10:2023).*

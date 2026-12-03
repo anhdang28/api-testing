@@ -62,7 +62,25 @@ Các ví dụ về xác thực webhook, giao trùng và thứ tự sự kiện c
 
 ### Thực hành bằng demo server trong repo
 
-[Test Playwright webhook](../02-playwright/example-repo/tests/webhook.spec.ts) tạo order pending, rồi gửi tuần tự: chữ ký sai → timestamp cũ → amount không khớp → event PAID hợp lệ → cùng event gửi lại → cùng `eventId` nhưng nội dung khác. Sau đó đọc `/orders/{id}` và `/qa/payments?orderId=...` bằng admin để chứng minh order `PAID` và đúng **một ledger entry**. [Fixture smoke Node](../02-playwright/example-repo/demo-server.contract.test.mjs) kiểm luồng cốt lõi mà không cần mở cổng.
+[Test Playwright webhook](../02-playwright/example-repo/tests/webhook.spec.ts) tạo order pending, rồi gửi tuần tự: chữ ký sai → timestamp cũ → amount không khớp → event PAID hợp lệ → cùng event gửi lại → cùng `eventId` nhưng nội dung khác → thử hủy đơn đã `PAID` (`409 invalid_order_state`). Sau đó đọc `/orders/{id}`, `/inventory/SKU-RED` và `/qa/payments?orderId=...` bằng admin để chứng minh order `PAID`, stock giữ `0` và đúng **một ledger entry**. [Fixture smoke Node](../02-playwright/example-repo/demo-server.contract.test.mjs) kiểm luồng cốt lõi mà không cần mở cổng.
+
+Cơ chế ký & xác thực chống giả mạo / replay trong demo server:
+
+```javascript
+// Ký trên chuỗi `${timestamp}.${rawBody}` (không ký trên JSON đã parse lại)
+const expected = createHmac('sha256', webhookSecret)
+  .update(`${timestamp}.${rawBody}`)
+  .digest('hex');
+
+// 1. Chặn replay attack ngoài cửa sổ 300 giây
+if (!Number.isInteger(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) {
+  return error(res, 401, 'invalid_timestamp');
+}
+// 2. So sánh hằng số thời gian (constant-time) tránh timing attack
+if (received.length !== expected.length || !timingSafeEqual(Buffer.from(received), Buffer.from(expected))) {
+  return error(res, 401, 'invalid_signature');
+}
+```
 
 Hợp đồng **chỉ của demo**: header `X-Wallet-Timestamp` là Unix seconds, chấp nhận lệch tối đa 300 giây; `X-Wallet-Signature` là hex HMAC-SHA256 trên chuỗi `timestamp + "." + rawBody`, secret giả `demo-webhook-secret`. Ví ABC thật có thể dùng chuẩn ký khác; không mang thuật toán/giới hạn demo sang sản phẩm mà chưa đọc spec. Demo chưa có `POST /payments/intents`, ví sandbox, refund, queue, job reconciliation hay multi-instance storage. Test code ở đây kiểm **MiniShop nhận webhook**, không chứng minh ví thật đã thu tiền.
 
@@ -89,3 +107,7 @@ Các dòng là **tình huống minh họa**, không phải dữ liệu chạy. �
 ## Rút ra kiến thức
 
 Test service-to-service là kiểm **hợp đồng + ranh giới tin cậy + trạng thái cuối**, không chỉ status từng request. API expose cần xác thực và version; luồng bất đồng bộ cần idempotency, state machine và đối soát. Rủi ro chi tiết tham khảo [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/), [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) và [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html).
+
+---
+
+[← Phần 5: Newman & CI](../05-newman/README.md) · [🏠 Trang chủ](../README.md)

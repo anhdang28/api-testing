@@ -91,6 +91,10 @@ Các con số trong mẫu là **minh họa**, không phải kết quả đã ch�
 
 ### Ví dụ report ngắn có evidence thật trong repo
 
-[Verification log của MiniShop demo](../02-playwright/example-repo/verification.md) ghi `npm run test:fixture` **5/5 PASS** trên handler in-memory, kèm Node version và năm luồng đã kiểm. Verdict đúng là **fixture smoke PASS**; Playwright HTTP, Newman, ví ABC thật và hiệu năng vẫn **NOT RUN**. Không báo coverage `%` khi chưa chốt tập requirement làm mẫu số. Đây là cách phân biệt một kết quả chạy có chứng cứ với một template hoặc test mới viết.
+[Verification log của MiniShop demo](../02-playwright/example-repo/verification.md) ghi nhận đầy đủ 5 lần kiểm chứng local trên demo server in-memory (`npm run test:fixture` **5/5 PASS**, Postman fixture runner **17/17 PASS**, TypeScript **0 errors**, Playwright HTTP **14/14 PASS** và Newman HTTP **17/17 PASS**), kèm phiên bản Node/npm, lệnh chạy và từng luồng đã kiểm. Verdict đúng là **local demo regression PASS**; ví ABC thật, multi-instance race, hiệu năng tải và GitHub Actions run trên remote vẫn được tách rõ là **ngoài phạm vi demo / chưa chạy**. Không báo coverage `%` khi chưa chốt tập requirement làm mẫu số. Đây là cách phân biệt một kết quả chạy có chứng cứ với một template hoặc test mới viết.
 
 **Nguồn phương pháp:** [ISTQB CTFL — test monitoring, completion, traceability](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf).
+
+---
+
+[← 12 tình huống nâng cao](advanced-scenarios.md) · [🏠 Trang chủ](../README.md) · [Đọc tiếp: Chọn công cụ →](tools.md)

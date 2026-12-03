@@ -1,4 +1,6 @@
-# 1. Kiến thức API testing: từ một đơn hàng bị tạo hai lần
+# 1. Kiến thức API Testing: Từ Một Đơn Hàng Bị Tạo Hai Lần
+
+> **Điều hướng nhanh trong phần 1:** [1.1 API & 20 Endpoint](#11-api-là-gì-có-những-loại-nào) · [1.2 Bộ case QA cần cân nhắc](#12-bộ-case-qa-phải-cân-nhắc-khi-thiết-kế-test-api) · [Casebook chi tiết](casebook.md) · [12 tình huống nâng cao](advanced-scenarios.md) · [Template](templates.md) · [Chọn công cụ](tools.md)
 
 ## Câu chuyện mở đầu
 
@@ -102,3 +104,7 @@ Xem [bảng chọn công cụ](tools.md). Với MiniShop, Postman giúp khám ph
 ## Nguồn chính
 
 [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) · [ISTQB CTFL v4.0.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) · [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) · [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/).
+
+---
+
+[🏠 Trang chủ](../README.md) · [Đọc tiếp: Casebook MiniShop →](casebook.md) · [Phần 2: Playwright API Automation →](../02-playwright/README.md)

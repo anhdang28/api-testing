@@ -47,14 +47,18 @@ Với `GET /products`, `pageSize` hợp lệ là **1–50**. Bộ biên tối th
 
 ### Trạng thái: test đường đi và đường bị cấm
 
-```text
-PENDING_PAYMENT ──callback PAID hợp lệ──> PAID
-       │
-       ├──buyer cancel trước khi paid──> CANCELLED (trả hàng)
-       └──hết hạn/thất bại─────────────> PAYMENT_FAILED / EXPIRED (cần chốt)
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING_PAYMENT: POST /orders (giữ tồn kho)
+    PENDING_PAYMENT --> PAID: Webhook hợp lệ (HMAC + đúng amount)
+    PENDING_PAYMENT --> CANCELLED: Buyer cancel (trả lại tồn kho)
+    PENDING_PAYMENT --> PAYMENT_FAILED: Thanh toán thất bại / hết hạn (cần chốt)
+    PAID --> [*]: Không hủy qua /cancel (409) · cần luồng refund riêng
+    CANCELLED --> [*]: Không nhận webhook PAID muộn (409)
 ```
 
-`CANCELLED → PAID`, `PAID → PENDING_PAYMENT` và `PAID → CANCELLED` không được tự suy đoán. QA hỏi rõ refund, callback đến trễ và race giữa hủy với thanh toán; sau đó viết expected cho từng transition. Transaction trong một DB có thể rollback; khi ví đã thu tiền, phải có **bù trừ** như refund/reversal và đối soát.
+> [!WARNING]
+> **Các chuyển trạng thái bị cấm không được tự suy đoán:** `CANCELLED → PAID`, `PAID → PENDING_PAYMENT` và `PAID → CANCELLED`. QA cần hỏi rõ quy tắc refund, callback đến trễ và race giữa hủy với thanh toán rồi mới viết expected cho từng transition. Transaction trong một DB có thể rollback; khi ví đã thu tiền, phải có **bù trừ (compensation)** như refund/reversal và đối soát.
 
 ## Các case theo loại API và rủi ro
 
@@ -63,7 +67,7 @@ PENDING_PAYMENT ──callback PAID hợp lệ──> PAID
 | Authentication | Không token, token sai/hết hạn, refresh một lần rồi dùng token cũ, logout rồi dùng lại | `401`; đọc API được bảo vệ. Token hết hạn cần clock fixture, không `sleep` 15 phút. D cho refresh; hết hạn Q. |
 | Authorization chức năng | Buyer `POST /products`/`PATCH /products/{id}` | `403` và sản phẩm không đổi. D. |
 | Authorization đối tượng (BOLA) | U-102 đọc/hủy order U-101, dùng cartId U-101 | Demo trả `404` để che sự tồn tại; phải so với chính sách thật. D. |
-| Mass assignment | Buyer gửi `price=1`, `status=PAID`, `owner=U-102` trong body order | Từ chối field lạ hoặc bỏ qua **theo spec**; amount server tính. Q cho cách xử lý field. |
+| Mass assignment | Buyer gửi `price=1`, `status=PAID`, `owner=U-102` trong body order | Từ chối field lạ hoặc bỏ qua **theo spec**; amount server tính. Demo bỏ qua field lạ & giữ đúng giá/owner/status (`ORD-SEC-01`, D). |
 | Request/response contract | Sai method, Content-Type, JSON hỏng, field bắt buộc thiếu, kiểu sai; kiểm schema thành công/lỗi | Status **và** code lỗi/field, không chỉ `<500`; side effect bằng 0. Một số case D. |
 | Resource/paging | ID không tồn tại; trang đầu/cuối/rỗng; filter + sort + limit | `404`; metadata, thứ tự và tập ID đúng. D một phần. |
 | Cache | Admin sửa giá, buyer đọc qua cache/ETag | TTL/invalidation theo hợp đồng; cache không trộn dữ liệu người dùng. Q. |
@@ -94,3 +98,7 @@ Giới hạn: không chứng minh reservation count, response đầu bị mất 
 ```
 
 Khi bug xảy ra, [template bug/report](templates.md) giữ **actual khác expected** và truy vết nguyên nhân. Không ghi PASS cho case chỉ vì code đã viết. [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) là nguồn cho kỹ thuật partition, boundary, decision table và state transition; bảng áp dụng ở đây là thiết kế riêng cho MiniShop.
+
+---
+
+[← Phần 1: Kiến thức API Testing](README.md) · [🏠 Trang chủ](../README.md) · [Đọc tiếp: 12 tình huống nâng cao →](advanced-scenarios.md)

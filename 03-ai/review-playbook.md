@@ -4,6 +4,15 @@
 
 Input cho agent là [hợp đồng MiniShop](../01-api-testing/README.md) và [casebook](../01-api-testing/casebook.md). Output mong muốn là test matrix cho `POST /orders`. Nếu agent trả 50 case nghe khác tên nhưng đều chỉ kiểm `201`, QA đã mất thời gian mà không tăng khả năng phát hiện bug.
 
+```mermaid
+flowchart LR
+    S["Contract & Risk<br/>(MiniShop Spec)"] --> A1["Lượt 1: Agent thiết kế<br/>Matrix + Gap + Open Questions"]
+    A1 --> QA1["QA chốt Expected<br/>& loại case trùng"]
+    QA1 --> Impl["Viết test code<br/>có Oracle độc lập"]
+    Impl --> A2["Lượt 2: Reviewer Agent<br/>Tìm phản ví dụ xanh giả"]
+    A2 --> Run["Chạy thực tế<br/>& lưu Evidence / Verdict"]
+```
+
 ## Lượt 1 — agent thiết kế, QA chốt expected
 
 Prompt có thể dùng trong Codex, Antigravity hoặc Claude Code (đổi đường dẫn theo workspace):
@@ -89,3 +98,7 @@ Một dashboard có thể báo 1.000 case được sinh nhưng chỉ 720 khác b
 ## Tham chiếu công cụ
 
 Skill dùng lại được ở [SKILL.md](api-testing-skill/SKILL.md). Codex: [quickstart](https://learn.chatgpt.com/docs/quickstart), [skills](https://learn.chatgpt.com/docs/build-skills). Antigravity: [workspace skills](https://antigravity.google/docs/skills). Claude Code: [overview](https://code.claude.com/docs/en/overview), [skills](https://code.claude.com/docs/en/skills). Cú pháp và quyền có thể đổi theo phiên bản; kiểm tài liệu trước khi cài.
+
+---
+
+[← Phần 3: API Testing với AI](README.md) · [🏠 Trang chủ](../README.md) · [Xem Skill Mẫu →](api-testing-skill/SKILL.md) · [Phần 4: Postman →](../04-postman/README.md)

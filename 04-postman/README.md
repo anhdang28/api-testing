@@ -4,21 +4,43 @@
 
 QA nhận ticket “khách retry checkout có thể tạo hai đơn”. Thử một request đơn lẻ không đủ: phải login, lấy sản phẩm, tạo giỏ, thêm hàng, xem tổng, tạo đơn, gửi lại, **đếm order bằng admin**, kiểm stock rồi hủy để dọn dữ liệu. [Collection MiniShop](MiniShop.postman_collection.json) chạy được với [demo server](../02-playwright/example-repo/README.md) khi máy cho phép mở localhost.
 
-**Lưu ý:** MiniShop là API giả định; collection đã được kiểm tra cú pháp JSON/JavaScript và chạy **17/17 request** qua [runner fixture không dùng HTTP](collection-fixture-runner.mjs). Trong workspace hiện tại chưa chạy Newman qua HTTP vì localhost bị chặn. Expected result lấy từ [hợp đồng demo](../01-api-testing/README.md), không áp cho API ngoài đời nếu spec khác.
+> [!NOTE]
+> MiniShop là API giả định dùng để thực hành. Collection v2.1 đã được kiểm chứng **17/17 request** theo cả hai cách: chạy không cần HTTP qua [fixture runner](collection-fixture-runner.mjs) (**44 matcher checks PASS**) và chạy qua HTTP thật bằng **Newman 6.2.3** tới `demo-server.mjs` (**17/17 assertions PASS**). Expected result lấy từ [hợp đồng demo](../01-api-testing/README.md), không áp mặc định cho hệ thống ngoài đời nếu spec khác.
 
-## Cấu trúc collection
+## Cấu trúc collection & Luồng truyền biến
 
-```text
-MiniShop QA — checkout regression
-├── 01 Auth            Login, lấy access token
-├── 02 Catalog         Kiểm product list và stock trước test
-├── 03 Cart            Tạo giỏ → thêm SKU → đọc tổng
-├── 04 Checkout        Tạo đơn → retry → đọc đơn/stock → admin audit
-├── 05 Cleanup         Hủy đơn pending → kiểm stock phục hồi
-└── 06 Negative cases  pageSize=51, buyer bị cấm tạo product
+```mermaid
+flowchart LR
+    F1["01 Auth<br/>(AUTH-01)"] -->|"access_token"| F2["02 Catalog<br/>(CAT-01, INV-01)"]
+    F2 -->|"stock_before"| F3["03 Cart<br/>(CART-01..03)"]
+    F3 -->|"cart_id"| F4["04 Checkout<br/>(ORD-01..03, INV-01B,<br/>AUTH-02, ORD-AUDIT-01)"]
+    F4 -->|"order_id, idempotency_key,<br/>admin_token"| F5["05 Cleanup<br/>(ORD-04, INV-02)"]
+    F5 --> F6["06 Negative Cases<br/>(CAT-PAGE-01,<br/>CAT-AUTH-01..02)"]
 ```
 
-Collection có **17 request trong 6 folder**. Mỗi request có case ID trong tên, expected status và assertion chính. Folder đặt theo luồng nghiệp vụ, không chỉ theo HTTP method. Login xóa ID/token cũ trước run; `cart_id`, `order_id`, `stock_before` được lưu sau response để request sau dùng; `Idempotency-Key` chỉ sinh **một lần** trước Create order và được dùng lại ở Retry order. Nếu bước setup fail trong Collection Runner, dừng luồng và điều tra trước khi chạy Checkout/Cleanup; không dùng ID còn sót từ run khác.
+Collection có **17 request trong 6 folder**. Mỗi request gắn case ID rõ ràng, expected status và assertion có oracle. Folder đặt theo luồng nghiệp vụ, không chỉ theo HTTP method. Pre-request của `AUTH-01` xóa toàn bộ ID/token cũ trước run; `Idempotency-Key` chỉ sinh **một lần** trước `ORD-01` và được tái sử dụng nguyên vẹn ở `ORD-02`.
+
+### Danh mục 17 request trong collection
+
+| Folder | Case ID | Endpoint | Expected | Kiểm chứng / Oracle chính |
+| --- | --- | --- | --- | --- |
+| `01 Auth` | `AUTH-01` | `POST /auth/login` | `200` | Trả `accessToken` hợp lệ, reset biến run cũ trước khi chạy |
+| `02 Catalog` | `CAT-01` | `GET /products?page=1&pageSize=2` | `200` | Đúng contract phân trang (`data`, `page`, `pageSize`) |
+| `02 Catalog` | `INV-01` | `GET /inventory/{{sku}}` | `200` | Lưu `stock_before` và xác nhận đủ hàng (`>= qty`) |
+| `03 Cart` | `CART-01` | `POST /carts` | `201` | Tạo giỏ mới, lưu `cart_id` |
+| `03 Cart` | `CART-02` | `POST /carts/{{cart_id}}/items` | `200` | Thêm `2` áo `SKU-RED` vào giỏ |
+| `03 Cart` | `CART-03` | `GET /carts/{{cart_id}}` | `200` | Đọc lại giỏ, xác nhận tổng tiền `240.000 VND` |
+| `04 Checkout` | `ORD-01` | `POST /orders` | `201` | Sinh `idempotency_key`, kiểm `PENDING_PAYMENT` & `totalAmount`, lưu `order_id` |
+| `04 Checkout` | `ORD-02` | `POST /orders` (retry) | `201` | Gửi lại cùng key & payload, xác nhận trả **cùng `order_id`** |
+| `04 Checkout` | `ORD-03` | `GET /orders/{{order_id}}` | `200` | Đọc lại đơn bằng buyer, xác nhận khớp ID và trạng thái |
+| `04 Checkout` | `INV-01B` | `GET /inventory/{{sku}}` | `200` | Xác nhận stock giảm **đúng 1 lần** (`stock_before - qty`) |
+| `04 Checkout` | `AUTH-02` | `POST /auth/login` (admin) | `200` | Lấy `admin_token` phục vụ bước audit độc lập |
+| `04 Checkout` | `ORD-AUDIT-01` | `GET /qa/orders?cartId={{cart_id}}` | `200` | Oracle độc lập: chứng minh chỉ tồn tại **đúng 1 order** cho cart |
+| `05 Cleanup` | `ORD-04` | `POST /orders/{{order_id}}/cancel` | `200` | Hủy đơn `PENDING_PAYMENT`, trả trạng thái `CANCELLED` |
+| `05 Cleanup` | `INV-02` | `GET /inventory/{{sku}}` | `200` | Xác nhận tồn kho phục hồi đúng bằng `stock_before` |
+| `06 Negative` | `CAT-PAGE-01` | `GET /products?page=1&pageSize=51` | `422` | Vượt biên tối đa `50` bị từ chối với mã `invalid_page_size` |
+| `06 Negative` | `CAT-AUTH-01` | `POST /products` (buyer token) | `403` | Buyer bị chặn tạo sản phẩm (`forbidden`) |
+| `06 Negative` | `CAT-AUTH-02` | `GET /products/P-FORBIDDEN` | `404` | Side-effect oracle: xác nhận sản phẩm không bị tạo ngầm |
 
 ## Setup environment và chạy tay
 
@@ -57,3 +79,7 @@ Script Retry order so `orderId` mới trả về với `order_id` đã lưu. N�
 - **Evidence:** lưu thời điểm, build, environment, case ID, assertion fail và request ID; xóa token khỏi report/export.
 
 Nếu dùng Postman v12 collection v3, kiểm khả năng runner CLI trước khi chọn Newman; [Postman CLI là hướng được Postman khuyến nghị cho collection mới](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli). Phần [Newman](../05-newman/README.md) dùng collection JSON v2.1 của ví dụ này.
+
+---
+
+[← Phần 3: API Testing với AI](../03-ai/README.md) · [🏠 Trang chủ](../README.md) · [Phần 5: Newman & CI →](../05-newman/README.md)

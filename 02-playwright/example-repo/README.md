@@ -1,28 +1,56 @@
-# MiniShop demo + Playwright API tests
+# MiniShop Demo + Playwright API Tests
 
-Đây là **fixture giáo dục chạy bằng Node.js**, không phải hệ thống bán hàng thật. Demo server giữ dữ liệu trong memory và reset khi process dừng. Nó triển khai phần lõi của [20 endpoint trong câu chuyện](../../01-api-testing/README.md): auth/refresh/logout, product list/detail/admin write, inventory read, cart, order/cancel, webhook và hai API audit chỉ dành cho demo. **Chưa triển khai** upload ảnh, reservation API nội bộ, payment intent của ví ABC, cache/rate limit hay refund.
+> [!NOTE]
+> Đây là **fixture giáo dục chạy bằng Node.js**, không phải hệ thống bán hàng production. Demo server giữ dữ liệu in-memory và reset khi process dừng.
 
-## Chạy trên máy có quyền mở localhost
+Demo server triển khai phần lõi của [20 endpoint trong câu chuyện](../../01-api-testing/README.md): auth/refresh/logout, product list/detail/admin write, inventory read, cart, order/cancel, webhook HMAC và hai API audit (`/qa/orders`, `/qa/payments`) dành riêng cho demo. **Chưa triển khai** upload ảnh, reservation API nội bộ, payment intent của ví ABC, cache/rate limit hay refund.
+
+## Danh sách 14 Playwright API Test Cases
+
+| Case ID | File | Kịch bản kiểm tra | Oracle độc lập / Side effect |
+| --- | --- | --- | --- |
+| `AUTH-LIFE-01` | [auth.spec.ts](tests/auth.spec.ts) | Refresh token xoay cặp token mới | Access token cũ & refresh token cũ đều bị trả `401` |
+| `AUTH-LOGOUT-01` | [auth.spec.ts](tests/auth.spec.ts) | Logout thu hồi phiên hiện tại | Gọi lại `/inventory/SKU-RED` bằng token cũ trả `401` |
+| `AUTH-BOLA-01` | [auth.spec.ts](tests/auth.spec.ts) | Buyer `U-102` đọc đơn của `U-101` | Trả `404`; `U-101` vẫn đọc được `200` |
+| `AUTH-BOLA-02` | [auth.spec.ts](tests/auth.spec.ts) | Buyer `U-102` hủy đơn của `U-101` | Trả `404`; `U-101` đọc lại đơn vẫn `PENDING_PAYMENT` |
+| `ORD-IDEM-01` | [orders.spec.ts](tests/orders.spec.ts) | Retry `POST /orders` cùng key & payload | Cùng `orderId`, admin audit đúng `1` order, stock giảm 1 lần, cleanup trả stock |
+| `ORD-IDEM-02` | [orders.spec.ts](tests/orders.spec.ts) | Cùng `Idempotency-Key` nhưng khác `cartId` | `409 idempotency_conflict`; cart thứ 2 có `0` order; stock không giảm thêm |
+| `ORD-BOUND-01` | [orders.spec.ts](tests/orders.spec.ts) | Biên tồn kho: mua `quantity = 3` khi stock `= 2` | `409 insufficient_stock`; `0` order được tạo; stock giữ nguyên `2` |
+| `ORD-SEC-01` | [orders.spec.ts](tests/orders.spec.ts) | Mass assignment: gửi `totalAmount: 1, status: PAID, owner: U-102` | Đọc lại order: server giữ `240.000 VND`, `PENDING_PAYMENT`, `owner: U-101` |
+| `CAT-PAGE-01` | [products.spec.ts](tests/products.spec.ts) | Biên phân trang `pageSize = 51` (> 50) | `422 invalid_page_size` |
+| `CAT-PAGE-02` | [products.spec.ts](tests/products.spec.ts) | Danh sách sản phẩm hợp lệ (`page=1&pageSize=2`) | Kiểm đủ metadata `data`, `page`, `pageSize`, `total` |
+| `CAT-AUTH-01` | [products.spec.ts](tests/products.spec.ts) | Buyer gọi `POST /products` (RBAC) | `403` + đọc lại `GET /products/P-HACK` phải trả `404` |
+| `CAT-NOTFOUND-01` | [products.spec.ts](tests/products.spec.ts) | Đọc ID sản phẩm không tồn tại | `404 not_found` |
+| `INV-RACE-01` | [concurrency.spec.ts](tests/concurrency.spec.ts) | 2 buyer cùng checkout 2 chiếc cuối (`Promise.all`) | Đúng `[201, 409]`, admin audit `1` order, stock cuối `0` |
+| `PAY-WEBHOOK-03` | [webhook.spec.ts](tests/webhook.spec.ts) | Sai chữ ký → timestamp cũ → sai amount → PAID hợp lệ → lặp event → xung đột payload → thử hủy đơn PAID | Order chuyển `PAID`, đúng `1` ledger row, hủy đơn PAID trả `409` và stock vẫn `0` |
+
+Ngoài ra, [demo-server.contract.test.mjs](demo-server.contract.test.mjs) chạy **5 contract smoke test** trực tiếp bằng `node --test` (không cần cài package hay mở cổng localhost), gồm cả kiểm tra JSON root sai (`null`, `[]`, `{broken`).
+
+---
+
+## Chạy thử trên máy local
 
 ```bash
 cd 02-playwright/example-repo
-npm install
+npm ci --ignore-scripts
 npm run typecheck
 npm run test:demo
 ```
 
-`test:demo` bật MiniShop ở `127.0.0.1:3000`, chạy Playwright API tests rồi tắt server. Test tạo buyer/admin token qua `/auth/login` từ tài khoản giả `buyer@example.test`, `other@example.test`, `admin@example.test`; mật khẩu chung `demo-only-password`. Đây là **credential công khai của fixture**, không dùng cho hệ thống khác.
+`test:demo` tự bật MiniShop ở `127.0.0.1:3000`, chạy **14 Playwright API tests** rồi tắt server. Test đăng nhập qua `/auth/login` bằng tài khoản fixture công khai: `buyer@example.test`, `other@example.test`, `admin@example.test` (mật khẩu chung `demo-only-password` — chỉ dành cho demo).
 
-Để tự thử Postman/Newman, chạy `npm run demo` trong terminal thứ nhất, rồi import/chạy [collection](../../04-postman/README.md) ở terminal thứ hai. Restart demo server trước một lần chạy toàn collection để stock về 2. `POST /qa/reset` có trong demo và yêu cầu admin; không triển khai endpoint này trên production.
+Để chạy **Postman / Newman**, bật server ở terminal thứ nhất bằng `npm run demo`, sau đó chạy collection theo [phần 4](../../04-postman/README.md) hoặc [phần 5](../../05-newman/README.md). Restart demo server trước mỗi full run để stock về `2`. (`POST /qa/reset` chỉ tồn tại trong demo, không triển khai trên production.)
 
 ```bash
-# Nếu môi trường chặn localhost hoặc chưa cài Playwright:
+# Chạy nhanh 5 contract smoke không cần cài package hay mở port:
 npm run test:fixture
 ```
 
-Lệnh trên dùng Node built-in test runner gọi handler trực tiếp, kiểm checkout retry và webhook duplicate. Nó **không** thay thế Playwright HTTP run hoặc kiểm network thực.
+Lệnh trên gọi `handleRequest` trực tiếp bằng Node built-in test runner; không thay thế Playwright HTTP run hay kiểm network thực.
 
-## Dùng với một MiniShop thật
+---
+
+## Tái sử dụng khung test cho môi trường Staging thật
 
 ```bash
 export API_BASE_URL='https://staging.example.test'
@@ -35,18 +63,29 @@ export QA_ADMIN_PASSWORD='<secret từ CI>'
 npm test
 ```
 
-Trước khi chạy trên staging, đối chiếu spec/status/field và **đổi hoặc bỏ** test dùng `/qa/orders`, `/qa/payments`, `/qa/reset` vì đó là endpoint của demo. `webhook.spec.ts` tự skip ngoài demo cho tới khi có sandbox signing fixture. Dữ liệu SKU/stock phải cô lập. Không chạy test ghi dữ liệu trên production. Pin `@playwright/test` ở `package.json`; khi có quyền cài package, commit lockfile để CI dùng `npm ci`.
+> [!WARNING]
+> Trước khi chạy trên staging thật:
+> 1. Đối chiếu spec/status/field và **thay thế hoặc bỏ** các assertion gọi `/qa/orders`, `/qa/payments`, `/qa/reset` bằng API audit/read-only được cấp quyền.
+> 2. `webhook.spec.ts` tự skip ngoài demo cho đến khi tích hợp sandbox signing fixture thật.
+> 3. Dùng SKU/stock cô lập và **không bao giờ chạy test ghi dữ liệu trên production**.
 
-## Hợp đồng demo cần nhớ
+---
 
-| Endpoint | Expected chính | Side effect |
+## Tóm tắt hợp đồng Demo Server
+
+| Endpoint | Expected chính | Side effect / Lưu ý |
 | --- | --- | --- |
-| `POST /auth/login` | `200`, access/refresh token | Access token 15 phút; refresh xoay cả hai token, demo chưa mô phỏng expiry riêng của refresh token |
+| `POST /auth/login` | `200`, `accessToken`, `refreshToken` | Access token 15 phút; refresh xoay cả hai token |
+| `POST /auth/logout` | `200`, `{ loggedOut: true }` | Thu hồi access token ngay lập tức |
 | `GET /products?page=&pageSize=` | `200`, `data/page/pageSize/total` | `pageSize > 50` → `422 invalid_page_size` |
-| `POST /carts`, `POST /carts/{id}/items` | `201`, `200` | Cart thuộc owner; quantity nguyên dương |
-| `POST /orders` | `201`, `PENDING_PAYMENT`, 240.000 VND | Cùng key/body → cùng order; key cũ/body khác → `409` |
-| `POST /orders/{id}/cancel` | `200` khi pending | Trả stock; order paid không hủy bằng endpoint này |
-| `POST /webhooks/wallet-abc` | Chữ ký HMAC-SHA256 trên raw body | Event hợp lệ đổi order sang PAID; event trùng không nhân ledger |
-| `GET /qa/orders`, `/qa/payments` | Chỉ admin | Oracle count cho test, không phải public API |
+| `POST /carts`, `POST /carts/{id}/items` | `201`, `200` | Cart thuộc owner; `quantity` phải nguyên dương |
+| `POST /orders` | `201`, `PENDING_PAYMENT`, `240.000 VND` | Cùng key/body → cùng order; key cũ/body khác → `409`; vượt stock → `409` |
+| `POST /orders/{id}/cancel` | `200` khi pending | Trả stock; order `PAID` trả `409 invalid_order_state` |
+| `POST /webhooks/wallet-abc` | HMAC-SHA256 trên `timestamp + "." + rawBody` | Lệch > 300s → `401`; event hợp lệ đổi `PAID`; event trùng không nhân ledger |
+| `GET /qa/orders`, `/qa/payments` | Chỉ admin (`403` với buyer) | Oracle count cho demo, không phải public API |
 
-**Giới hạn quan trọng:** Test retry hiện nhận response `201` đầu rồi mới gửi lại. Kịch bản server commit nhưng response mất cần fault injection ở proxy và cách tra order theo cart/key để cleanup. Demo không đo được hiệu năng, resilience của nhiều instance hay ví thật.
+Xem kết quả chạy kiểm chứng thực tế tại [verification.md](verification.md).
+
+---
+
+[← Phần 2: Playwright API Automation](../README.md) · [🏠 Trang chủ](../../README.md) · [Xem Verification Log →](verification.md)
