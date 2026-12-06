@@ -1,0 +1,171 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MiniShop <-> Wallet ABC Payment Contract",
+    "version": "2.0.0-breaking",
+    "description": "Intentionally breaking v2 candidate introducing 4 breaking changes against v1: removes paymentId (renamed to txnId), changes amount type integer->string, adds required request field merchantTaxId, and removes EXPIRED from status enum."
+  },
+  "paths": {
+    "/payments/intents": {
+      "post": {
+        "operationId": "createPaymentIntent",
+        "summary": "Create a payment intent in Wallet ABC",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaymentIntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payment intent created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/webhooks/wallet-abc": {
+      "post": {
+        "operationId": "receiveWalletAbcWebhook",
+        "summary": "Receive signed payment lifecycle event from Wallet ABC",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WalletWebhookPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Webhook durably accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAckResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreatePaymentIntentRequest": {
+        "type": "object",
+        "required": ["orderId", "amount", "currency", "merchantTaxId"],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "examples": ["O-101"]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1,
+            "examples": [240000]
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["VND"]
+          },
+          "merchantTaxId": {
+            "type": "string",
+            "description": "Newly required merchant tax identifier (breaking change for existing consumers)"
+          }
+        }
+      },
+      "PaymentIntentResponse": {
+        "type": "object",
+        "required": ["txnId", "orderId", "amount", "currency", "status"],
+        "properties": {
+          "txnId": {
+            "type": "string",
+            "examples": ["PAY-1001"]
+          },
+          "orderId": {
+            "type": "string",
+            "examples": ["O-101"]
+          },
+          "amount": {
+            "type": "string",
+            "examples": ["240000"]
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["VND"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "PAID", "FAILED"]
+          }
+        }
+      },
+      "WalletWebhookPayload": {
+        "type": "object",
+        "required": ["eventId", "orderId", "paymentId", "amount", "currency", "status"],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "examples": ["EVT-9001"]
+          },
+          "orderId": {
+            "type": "string",
+            "examples": ["O-101"]
+          },
+          "paymentId": {
+            "type": "string",
+            "examples": ["PAY-1001"]
+          },
+          "amount": {
+            "type": "integer",
+            "examples": [240000]
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["VND"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["PENDING", "PAID", "FAILED", "EXPIRED"]
+          }
+        }
+      },
+      "WebhookAckResponse": {
+        "type": "object",
+        "required": ["received", "duplicate"],
+        "properties": {
+          "received": {
+            "type": "boolean"
+          },
+          "duplicate": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

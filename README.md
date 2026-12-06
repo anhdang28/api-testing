@@ -38,7 +38,7 @@ flowchart LR
 | **[3. API Testing với AI](03-ai/README.md)** | Quy trình 2 lượt agent (thiết kế → tìm phản ví dụ), tránh coverage ảo và xanh giả | Mô hình đo ROI, setup Codex / Antigravity / Claude Code, [Review Playbook](03-ai/review-playbook.md), [Skill mẫu](03-ai/api-testing-skill/SKILL.md) |
 | **[4. Postman](04-postman/README.md)** | Chạy luồng nhiều API có chaining biến, negative cases và kiểm tra side effect | [Collection 17 request](04-postman/MiniShop.postman_collection.json), environment mẫu & fixture runner |
 | **[5. Newman & CI](05-newman/README.md)** | Chạy collection v2.1 trên CLI/CI, xử lý `--bail`, exit code, cleanup và bảo mật report | Lệnh chạy local/staging & [GitHub Actions workflow](.github/workflows/api-demo.yml) |
-| **[6. Hai Service Giao Tiếp](06-service-to-service/README.md)** | Kiểm thử ranh giới service: expose API, HMAC webhook, replay/duplicate, contract & đối soát | Sequence diagram, bảng đối soát tài chính & chiến lược test nhiều lớp |
+| **[6. Hai Service Giao Tiếp](06-service-to-service/README.md)** | Kiểm thử ranh giới service: expose API, HMAC webhook, contract diff & fault injection | [OpenAPI v1/v2 Contract Diff](06-service-to-service/contract-diff.mjs), [Wallet Fault Mock](06-service-to-service/fault-injection-mock.mjs) & 9 test `CT-01..FI-06` |
 
 ---
 
@@ -59,6 +59,7 @@ Chi tiết đầy đủ môi trường, lệnh chạy và phạm vi giới hạn
 | Hạng mục kiểm tra | Lệnh thực thi | Kết quả | Phạm vi xác nhận |
 | --- | --- | --- | --- |
 | Node Contract Fixture | `npm run test:fixture` | **5/5 PASS** | Retry, webhook HMAC/duplicate, auth/BOLA, concurrency, invalid JSON |
+| Service-to-Service Contract & Fault Lab | `node --test 06-service-to-service/service-to-service.test.mjs` | **9/9 PASS** | OpenAPI v1↔v2 breaking diff (`CT-01..CT-03`), `timeout_after_commit`, `502`, duplicate/out-of-order/mismatch webhook (`FI-01..FI-06`) |
 | Postman Fixture Runner | `node 04-postman/collection-fixture-runner.mjs` | **17/17 PASS** (44 checks) | Biến môi trường, chaining & assertion scripts (không HTTP) |
 | TypeScript Strict Check | `npm run typecheck` | **0 errors** | Toàn bộ Playwright specs & config (`strict: true`) |
 | Playwright API Suite (HTTP) | `npm run test:demo` | **14/14 PASS** (~514ms) | Auth/logout/BOLA, idempotency, boundary, mass assignment, concurrency, webhook |
@@ -77,10 +78,13 @@ Yêu cầu: **Node.js 22+** (khuyến nghị).
 # 1. Chạy contract smoke test không cần cài package hay mở cổng localhost
 npm run test:fixture --prefix 02-playwright/example-repo
 
-# 2. Chạy 17 request Postman qua handler trực tiếp (không cần Newman)
+# 2. Chạy Service-to-Service Contract Diff & Fault Injection Mock Lab (9 tests)
+node --test 06-service-to-service/service-to-service.test.mjs
+
+# 3. Chạy 17 request Postman qua handler trực tiếp (không cần Newman)
 node 04-postman/collection-fixture-runner.mjs
 
-# 3. Cài dependency và chạy đầy đủ Typecheck + 14 Playwright API tests qua HTTP
+# 4. Cài dependency và chạy đầy đủ Typecheck + 14 Playwright API tests qua HTTP
 cd 02-playwright/example-repo
 npm ci --ignore-scripts
 npm run typecheck
@@ -116,7 +120,11 @@ api-testing/
 │   └── api-testing-skill/                # Reusable SKILL.md + thư viện common cases
 ├── 04-postman/                           # Collection v2.1 (17 requests), environment mẫu & fixture runner
 ├── 05-newman/                            # Chạy Newman local/staging/CI, xử lý --bail & bảo mật report
-└── 06-service-to-service/                # Tích hợp MiniShop ↔ ví ABC: webhook, contract & đối soát
+└── 06-service-to-service/                # Tích hợp MiniShop ↔ ví ABC: OpenAPI contract diff & fault injection lab
+    ├── contracts/                        # OpenAPI 3.1 specs: v1 baseline, v2-compatible, v2-breaking
+    ├── contract-diff.mjs                 # Bộ phát hiện breaking/additive changes giữa 2 contract
+    ├── fault-injection-mock.mjs          # Wallet ABC fault mock + resilient MiniShop coordinator
+    └── service-to-service.test.mjs       # 9 test (CT-01..CT-03, FI-01..FI-06) chạy bằng node:test
 ```
 
 ---

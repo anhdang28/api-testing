@@ -18,6 +18,8 @@ jobs:
         run: npm ci --prefix 02-playwright/example-repo --ignore-scripts --no-audit --no-fund
       - name: Contract smoke without HTTP
         run: npm run test:fixture --prefix 02-playwright/example-repo
+      - name: Service-to-service contract diff & fault injection lab
+        run: node --test 06-service-to-service/service-to-service.test.mjs
       - name: Postman collection fixture check without HTTP
         run: node 04-postman/collection-fixture-runner.mjs
       - name: TypeScript typecheck
