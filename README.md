@@ -4,7 +4,10 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-API_Testing-2EAD33?logo=playwright&logoColor=white)
 ![Postman](https://img.shields.io/badge/Postman_%26_Newman-v2.1-FF6C37?logo=postman&logoColor=white)
+![Visual Maps](https://img.shields.io/badge/Visual_Maps-Hero_%2B_5_SVG_Maps-7c3aed)
 ![GitHub Actions](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)
+
+![API Testing, Idempotency, Contract Verification, HMAC Webhooks and Fault Injection Banner](./assets/hero-api-testing-banner.jpg)
 
 > **Một response `201 Created` vẫn có thể là bug.**  
 > Repo tổng hợp kiến thức, tư duy thiết kế test và code thực hành kiểm thử API qua hệ thống mô phỏng **MiniShop ↔ Ví điện tử ABC** — đi từ bài toán nghiệp vụ rủi ro cao (đặt trùng đơn, trừ kho sai, phân quyền BOLA, webhook trễ/lặp) đến automation bằng **Playwright**, **Postman**, **Newman**, **CI/CD** và quy trình **dùng AI có kiểm chứng**.
@@ -14,17 +17,31 @@
 
 ---
 
+## Bản đồ Kiến trúc & Hình ảnh Minh họa (Visual Maps)
+
+![Bản đồ Tư duy API Testing Beyond 201 Created và Lộ trình 6 Phần](./assets/map-01-api-testing-roadmap-and-oracle-mindset.svg)
+
+| Bản đồ trực quan (`assets/`) | Phạm vi minh họa | Xem trực tiếp trong phần |
+| :--- | :--- | :--- |
+| **[map-01-api-testing-roadmap-and-oracle-mindset.svg](./assets/map-01-api-testing-roadmap-and-oracle-mindset.svg)** | Chống xanh giả bằng **3 lớp Independent Oracle** & lộ trình 6 phần + 4 bộ test tự động | [Phần 1: Kiến thức API](./01-api-testing/README.md) |
+| **[map-02-idempotency-concurrency-and-double-order.svg](./assets/map-02-idempotency-concurrency-and-double-order.svg)** | Giải phẫu **Safe Retry (`200`)**, **Key Reuse khác payload (`409`)** & **Concurrency tranh stock cuối (`[201, 409]`)** | [Phần 2: Playwright API](./02-playwright/README.md) |
+| **[map-03-api-security-bola-rbac-mass-assignment.svg](./assets/map-03-api-security-bola-rbac-mass-assignment.svg)** | 4 lớp kiểm thử bảo mật API (**BOLA/IDOR**, **RBAC**, **Mass Assignment**, **Logout Revocation**) kèm bằng chứng đọc lại `404` | [12 Tình huống nâng cao](./01-api-testing/advanced-scenarios.md) |
+| **[map-04-postman-newman-playwright-ci-pipeline.svg](./assets/map-04-postman-newman-playwright-ci-pipeline.svg)** | Chuỗi **6 folders / 17 requests Postman**, so sánh **4 công cụ trên 1 hợp đồng** & sơ đồ CI Fail-Fast | [Phần 4: Postman](./04-postman/README.md) |
+| **[map-05-service-to-service-contract-diff-and-faults.svg](./assets/map-05-service-to-service-contract-diff-and-faults.svg)** | **OpenAPI 3.1 Contract Diff** (5 loại Breaking Changes), **HMAC Webhook** & **Fault Injection (`timeout_after_commit`, `502`, `FI-01..06`)** | [Phần 6: Service-to-Service](./06-service-to-service/README.md) |
+
+---
+
 ## Bài toán trung tâm
 
 Khách hàng thêm 2 áo `SKU-RED` (tồn kho = 2, giá 120.000 VND/áo) vào giỏ rồi bấm **Thanh toán**. Trình duyệt chờ lâu và timeout nên họ bấm lần nữa. Nếu chỉ kiểm tra HTTP `201 Created`, bộ test dễ **xanh giả** trong khi hệ thống tạo 2 đơn hàng, giữ tồn kho sai hoặc ghi nhận 2 giao dịch ví.
 
 ```mermaid
 flowchart LR
-    Buyer["Buyer / Admin"] -->|REST API + JWT| MiniShop["MiniShop API<br/>(Auth · Catalog · Cart · Order)"]
-    MiniShop -->|Reserve / Release| Inventory["Inventory<br/>(Stock = 2)"]
-    MiniShop -->|POST /payments/intents| Wallet["Ví điện tử ABC<br/>(External Service)"]
-    Wallet -->|POST /webhooks/wallet-abc<br/>HMAC-SHA256 + Event ID| MiniShop
-    MiniShop -->|Independent Oracle| Audit["Audit & Ledger<br/>(/qa/orders · /qa/payments)"]
+    Buyer["Buyer / Admin"] -->|REST API + JWT| MiniShop["MiniShop API\n(Auth · Catalog · Cart · Order)"]
+    MiniShop -->|Reserve / Release| Inventory["Inventory\n(Stock = 2)"]
+    MiniShop -->|POST /payments/intents| Wallet["Ví điện tử ABC\n(External Service)"]
+    Wallet -->|POST /webhooks/wallet-abc HMAC-SHA256| MiniShop
+    MiniShop -->|Independent Oracle| Audit["Audit & Ledger\n(/qa/orders · /qa/payments)"]
 ```
 
 ---
@@ -109,7 +126,9 @@ npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
 
 ```text
 api-testing/
-├── .github/workflows/api-demo.yml        # CI pipeline: fixture + typecheck + Playwright + Newman
+├── .github/workflows/api-demo.yml        # CI pipeline: repo validator + fixture + S2S + typecheck + Playwright + Newman
+├── assets/                               # Hero Banner 16:9 + 5 Bản đồ SVG trực quan (map-01..map-05)
+├── scripts/validate-repo.mjs             # Validator tự động: links, Mermaid, SVG hygiene, JSON & sanitization
 ├── 01-api-testing/                       # Lý thuyết, 20 endpoint, casebook, 12 tình huống, template & tools
 ├── 02-playwright/
 │   ├── README.md                         # Chiến lược chọn lớp test & review automation code

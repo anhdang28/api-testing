@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title-a1 desc-a1">
+  <title id="title-a1">Bản đồ Tư duy API Testing Beyond 201 Created và Lộ trình 6 Phần MiniShop Lab</title>
+  <desc id="desc-a1">Minh họa 3 lớp Independent Oracle chống xanh giả và lộ trình 6 phần cùng 4 bộ test tự động trên MiniShop và Ví điện tử ABC.</desc>
+  <defs>
+    <linearGradient id="bg-a1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#091022"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="bar-a1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <marker id="arrow-a1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" rx="18" fill="url(#bg-a1)"/>
+  <rect x="0" y="0" width="1200" height="6" rx="3" fill="url(#bar-a1)"/>
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="25" font-weight="700">API TESTING BEYOND 201 CREATED — LỘ TRÌNH MINISHOP LAB</text>
+  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Một response 201 Created vẫn có thể là bug nếu tạo 2 đơn, trừ kho sai hoặc ghi trùng giao dịch ví — Luôn kiểm chứng bằng Independent Oracle</text>
+  <rect x="936" y="34" width="216" height="34" rx="17" fill="#0F766E" fill-opacity="0.35" stroke="#2DD4BF" stroke-width="1.2"/>
+  <text x="1044" y="56" text-anchor="middle" fill="#5EEAD4" font-family="system-ui, sans-serif" font-size="13" font-weight="600">20 Endpoints · 4 Test Suites</text>
+
+  <!-- Section 1: 3-Layer Oracle vs False Green -->
+  <text x="48" y="122" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1">1. CHỐNG "XANH GIẢ" BẰNG 3 LỚP INDEPENDENT ORACLE (TRÊN CÙNG MỘT ĐƠN HÀNG MINISHOP)</text>
+
+  <!-- Bad Shallow Test -->
+  <rect x="48" y="138" width="330" height="172" rx="14" fill="#1F1215" stroke="#EF4444" stroke-width="1.5"/>
+  <text x="66" y="166" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="14" font-weight="700">✗ TEST NÔNG (FALSE GREEN)</text>
+  <text x="66" y="192" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="12">expect(res.status()).toBe(201)</text>
+  <text x="66" y="216" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Chỉ kiểm HTTP status &amp; body trả về</text>
+  <text x="66" y="238" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Bỏ lọt đơn hàng tạo trùng lần 2</text>
+  <text x="66" y="260" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Bỏ lọt trừ tồn kho sai hoặc âm kho</text>
+  <text x="66" y="288" fill="#F87171" font-family="system-ui, sans-serif" font-size="12" font-weight="700">→ Dashboard XANH nhưng Production lỗi!</text>
+
+  <!-- Arrow -->
+  <line x1="378" y1="224" x2="412" y2="224" stroke="#38BDF8" stroke-width="2.2" marker-end="url(#arrow-a1)"/>
+
+  <!-- Good 3-Layer Independent Oracle -->
+  <rect x="418" y="138" width="734" height="172" rx="14" fill="#0B2219" stroke="#10B981" stroke-width="1.5"/>
+  <text x="438" y="166" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="14" font-weight="700">✓ KIỂM CHỨNG ĐỘC LẬP 3 LỚP (INDEPENDENT ORACLE TRONG REPO)</text>
+
+  <rect x="438" y="182" width="218" height="110" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="454" y="206" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Lớp 1: HTTP Contract</text>
+  <text x="454" y="228" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Status 201/200/409/403</text>
+  <text x="454" y="248" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Schema + totalAmount đúng</text>
+  <text x="454" y="268" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• Không đoán ngược expected</text>
+
+  <rect x="674" y="182" width="218" height="110" rx="10" fill="#0F172A" stroke="#10B981" stroke-width="1.2"/>
+  <text x="690" y="206" fill="#34D399" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Lớp 2: Side-Effect Audit</text>
+  <text x="690" y="228" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• GET /qa/orders đếm đúng 1 đơn</text>
+  <text x="690" y="248" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Đối chiếu tồn kho trước/sau</text>
+  <text x="690" y="268" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• Denied write đọc lại phải 404</text>
+
+  <rect x="910" y="182" width="222" height="110" rx="10" fill="#0F172A" stroke="#F59E0B" stroke-width="1.2"/>
+  <text x="926" y="206" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Lớp 3: Payment Ledger</text>
+  <text x="926" y="228" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• GET /qa/payments đúng 1 bút toán</text>
+  <text x="926" y="248" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">• Webhook HMAC + Event ID</text>
+  <text x="926" y="268" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">• Khớp số tiền với Ví ABC</text>
+
+  <!-- Section 2: 6-Part Learning Roadmap -->
+  <text x="48" y="346" fill="#34D399" font-family="system-ui, sans-serif" font-size="13" font-weight="700" letter-spacing="1">2. LỘ TRÌNH 6 PHẦN (TỪ TƯ DUY HỢP ĐỒNG ĐẾN AUTOMATION, AI &amp; SERVICE-TO-SERVICE)</text>
+
+  <!-- Row 1: Parts 1-3 -->
+  <rect x="48" y="362" width="352" height="110" rx="12" fill="#111827" stroke="#38BDF8" stroke-width="1.3"/>
+  <text x="66" y="388" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 1 · KIẾN THỨC API &amp; CASEBOOK</text>
+  <text x="66" y="410" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600">20 Endpoints · ISTQB · OWASP API</text>
+  <text x="66" y="432" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Casebook chuẩn, 12 tình huống nâng cao,</text>
+  <text x="66" y="452" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Template &amp; Ma trận chọn công cụ (01-api-testing/)</text>
+
+  <rect x="424" y="362" width="352" height="110" rx="12" fill="#111827" stroke="#10B981" stroke-width="1.3"/>
+  <text x="442" y="388" fill="#34D399" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 2 · PLAYWRIGHT API (TS STRICT)</text>
+  <text x="442" y="410" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600">14 HTTP Specs + 5 Node Fixtures</text>
+  <text x="442" y="432" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Idempotency, BOLA, RBAC, Mass Assignment,</text>
+  <text x="442" y="452" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Concurrency &amp; Webhook (02-playwright/)</text>
+
+  <rect x="800" y="362" width="352" height="110" rx="12" fill="#111827" stroke="#A78BFA" stroke-width="1.3"/>
+  <text x="818" y="388" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 3 · API TESTING VỚI AI</text>
+  <text x="818" y="410" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600">Quy trình 2 Lượt Agent &amp; Skill</text>
+  <text x="818" y="432" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Lượt 2 tìm phản ví dụ bắt assertion lỏng,</text>
+  <text x="818" y="452" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">chống coverage ảo &amp; đo ROI (03-ai/)</text>
+
+  <!-- Row 2: Parts 4-6 -->
+  <rect x="48" y="492" width="352" height="110" rx="12" fill="#111827" stroke="#F59E0B" stroke-width="1.3"/>
+  <text x="66" y="518" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 4 · POSTMAN COLLECTION v2.1</text>
+  <text x="66" y="540" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600">17 Requests · 6 Folders Chaining</text>
+  <text x="66" y="562" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Auth → Catalog → Cart → Order → Audit →</text>
+  <text x="66" y="582" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Cleanup + Fixture Runner 44 checks (04-postman/)</text>
+
+  <rect x="424" y="492" width="352" height="110" rx="12" fill="#111827" stroke="#38BDF8" stroke-width="1.3"/>
+  <text x="442" y="518" fill="#7DD3FC" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 5 · NEWMAN CLI &amp; CI/CD</text>
+  <text x="442" y="540" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="13.5" font-weight="600">Regression Gate + Report Hygiene</text>
+  <text x="442" y="562" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Chạy Newman 6.2.3 với --bail, exit code,</text>
+  <text x="442" y="582" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">bảo mật token &amp; GitHub Actions (05-newman/)</text>
+
+  <rect x="800" y="492" width="352" height="110" rx="12" fill="#064E3B" fill-opacity="0.55" stroke="#10B981" stroke-width="1.5"/>
+  <text x="818" y="518" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">PHẦN 6 · SERVICE-TO-SERVICE LAB</text>
+  <text x="818" y="540" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">OpenAPI Diff + Fault Injection (9/9)</text>
+  <text x="818" y="562" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="12">Bắt breaking change v1↔v2, timeout sau</text>
+  <text x="818" y="582" fill="#A7F3D0" font-family="system-ui, sans-serif" font-size="11.5">commit, 502 &amp; duplicate webhook (06-service-to-service/)</text>
+
+  <!-- Footer -->
+  <rect x="48" y="618" width="1104" height="42" rx="10" fill="#0F172A" stroke="#1E293B"/>
+  <text x="70" y="644" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12.5">Tổng cộng 4 tầng kiểm chứng tự động trên CI: <tspan fill="#38BDF8" font-weight="700">5 Node Fixtures</tspan> · <tspan fill="#34D399" font-weight="700">9 Service-to-Service Tests</tspan> · <tspan fill="#FBBF24" font-weight="700">14 Playwright API Specs</tspan> · <tspan fill="#C4B5FD" font-weight="700">17 Postman/Newman Requests</tspan>.</text>
+</svg>

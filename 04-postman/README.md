@@ -1,5 +1,7 @@
 # 4. Postman: chạy câu chuyện giỏ hàng → đơn hàng
 
+![Bản đồ So sánh 4 Công cụ Kiểm thử API và Pipeline GitHub Actions CI](../assets/map-04-postman-newman-playwright-ci-pipeline.svg)
+
 ## Tình huống
 
 QA nhận ticket “khách retry checkout có thể tạo hai đơn”. Thử một request đơn lẻ không đủ: phải login, lấy sản phẩm, tạo giỏ, thêm hàng, xem tổng, tạo đơn, gửi lại, **đếm order bằng admin**, kiểm stock rồi hủy để dọn dữ liệu. [Collection MiniShop](MiniShop.postman_collection.json) chạy được với [demo server](../02-playwright/example-repo/README.md) khi máy cho phép mở localhost.
@@ -11,11 +13,11 @@ QA nhận ticket “khách retry checkout có thể tạo hai đơn”. Thử m�
 
 ```mermaid
 flowchart LR
-    F1["01 Auth<br/>(AUTH-01)"] -->|"access_token"| F2["02 Catalog<br/>(CAT-01, INV-01)"]
-    F2 -->|"stock_before"| F3["03 Cart<br/>(CART-01..03)"]
-    F3 -->|"cart_id"| F4["04 Checkout<br/>(ORD-01..03, INV-01B,<br/>AUTH-02, ORD-AUDIT-01)"]
-    F4 -->|"order_id, idempotency_key,<br/>admin_token"| F5["05 Cleanup<br/>(ORD-04, INV-02)"]
-    F5 --> F6["06 Negative Cases<br/>(CAT-PAGE-01,<br/>CAT-AUTH-01..02)"]
+    F1["01 Auth\n(AUTH-01)"] -->|"access_token"| F2["02 Catalog\n(CAT-01, INV-01)"]
+    F2 -->|"stock_before"| F3["03 Cart\n(CART-01..03)"]
+    F3 -->|"cart_id"| F4["04 Checkout\n(ORD-01..03, INV-01B, AUTH-02, ORD-AUDIT-01)"]
+    F4 -->|"order_id, idempotency_key, admin_token"| F5["05 Cleanup\n(ORD-04, INV-02)"]
+    F5 --> F6["06 Negative Cases\n(CAT-PAGE-01, CAT-AUTH-01..02)"]
 ```
 
 Collection có **17 request trong 6 folder**. Mỗi request gắn case ID rõ ràng, expected status và assertion có oracle. Folder đặt theo luồng nghiệp vụ, không chỉ theo HTTP method. Pre-request của `AUTH-01` xóa toàn bộ ID/token cũ trước run; `Idempotency-Key` chỉ sinh **một lần** trước `ORD-01` và được tái sử dụng nguyên vẹn ở `ORD-02`.

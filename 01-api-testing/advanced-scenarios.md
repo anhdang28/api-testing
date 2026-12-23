@@ -1,5 +1,7 @@
 # 12 Tình Huống Nâng Cao: Test Trạng Thái Cuối, Không Chỉ Response
 
+![Bản đồ 4 Lớp Kiểm thử Bảo mật API trong MiniShop](../assets/map-03-api-security-bola-rbac-mass-assignment.svg)
+
 > [!NOTE]
 > **Cách đọc ký hiệu trạng thái:**
 > - **Demo có test chạy được:** Đã có endpoint và test trong `02-playwright/example-repo` (nhưng vẫn nêu rõ giới hạn so với production).

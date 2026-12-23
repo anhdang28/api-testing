@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title-a4 desc-a4">
+  <title id="title-a4">Bản đồ So sánh 4 Công cụ Kiểm thử API và Pipeline GitHub Actions CI</title>
+  <desc id="desc-a4">So sánh Node Contract Fixture, Playwright API TypeScript, Postman Collection v2.1 và Newman CLI chạy trên cùng một hợp đồng MiniShop trong CI.</desc>
+  <defs>
+    <linearGradient id="bg-a4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#091022"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <marker id="arrow-a4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" rx="18" fill="url(#bg-a4)"/>
+  <rect x="0" y="0" width="1200" height="6" rx="3" fill="#10B981"/>
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">ĐA CÔNG CỤ TRÊN CÙNG 1 HỢP ĐỒNG &amp; PIPELINE CI (api-demo.yml)</text>
+  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Không tôn sùng duy nhất 1 công cụ — Chọn đúng lớp kiểm thử cho đúng bài toán và ghép thành Pipeline tự động chạy xanh mỗi PR</text>
+
+  <!-- Section 1: Postman 6-Folder Chaining -->
+  <rect x="48" y="106" width="1104" height="162" rx="14" fill="#111827" stroke="#F59E0B" stroke-width="1.4"/>
+  <text x="72" y="136" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">1. LUỒNG CHAINING 6 FOLDERS / 17 REQUESTS TRONG POSTMAN &amp; NEWMAN (04-postman/)</text>
+
+  <rect x="72" y="154" width="152" height="90" rx="10" fill="#1E293B" stroke="#38BDF8"/>
+  <text x="86" y="178" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">01. Auth</text>
+  <text x="86" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">Login Buyer/Admin</text>
+  <text x="86" y="220" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="10.5">→ access_token</text>
+
+  <line x1="224" y1="199" x2="246" y2="199" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrow-a4)"/>
+
+  <rect x="252" y="154" width="152" height="90" rx="10" fill="#1E293B" stroke="#38BDF8"/>
+  <text x="266" y="178" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">02. Catalog</text>
+  <text x="266" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">Đọc SKU &amp; Tồn kho</text>
+  <text x="266" y="220" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="10.5">→ stock_before</text>
+
+  <line x1="404" y1="199" x2="426" y2="199" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrow-a4)"/>
+
+  <rect x="432" y="154" width="152" height="90" rx="10" fill="#1E293B" stroke="#10B981"/>
+  <text x="446" y="178" fill="#34D399" font-family="system-ui, sans-serif" font-size="12" font-weight="700">03. Cart</text>
+  <text x="446" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">Tạo giỏ &amp; thêm 2 áo</text>
+  <text x="446" y="220" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="10.5">→ cart_id</text>
+
+  <line x1="584" y1="199" x2="606" y2="199" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrow-a4)"/>
+
+  <rect x="612" y="154" width="152" height="90" rx="10" fill="#1E293B" stroke="#F59E0B"/>
+  <text x="626" y="178" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12" font-weight="700">04. Order+Retry</text>
+  <text x="626" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">201 + Retry 200</text>
+  <text x="626" y="220" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="10.5">→ order_id</text>
+
+  <line x1="764" y1="199" x2="786" y2="199" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrow-a4)"/>
+
+  <rect x="792" y="154" width="152" height="90" rx="10" fill="#1E293B" stroke="#A78BFA"/>
+  <text x="806" y="178" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="12" font-weight="700">05. Audit Oracle</text>
+  <text x="806" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">Đếm đơn &amp; check kho</text>
+  <text x="806" y="220" fill="#DDD6FE" font-family="ui-monospace, monospace" font-size="10.5">count == 1 ✓</text>
+
+  <line x1="944" y1="199" x2="966" y2="199" stroke="#38BDF8" stroke-width="1.8" marker-end="url(#arrow-a4)"/>
+
+  <rect x="972" y="154" width="156" height="90" rx="10" fill="#0B2219" stroke="#10B981"/>
+  <text x="986" y="178" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12" font-weight="700">06. Cleanup</text>
+  <text x="986" y="198" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">Hủy đơn &amp; hoàn kho</text>
+  <text x="986" y="220" fill="#A7F3D0" font-family="ui-monospace, monospace" font-size="10.5">stock == before</text>
+
+  <!-- Section 2: 4 Tools Comparison -->
+  <text x="48" y="304" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700" letter-spacing="1">2. CHỌN ĐÚNG CÔNG CỤ CHO ĐÚNG NHU CẦU &amp; TẦNG CI (.github/workflows/api-demo.yml)</text>
+
+  <rect x="48" y="320" width="262" height="222" rx="12" fill="#111827" stroke="#38BDF8" stroke-width="1.4"/>
+  <text x="64" y="348" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">1. Node Contract Fixture</text>
+  <text x="64" y="370" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12" font-weight="700">5/5 PASS · Không mở port</text>
+  <text x="64" y="398" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Chạy trực tiếp handler trong RAM</text>
+  <text x="64" y="420" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Phản hồi tức thì (&lt;50ms)</text>
+  <text x="64" y="442" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Chạy được cả môi trường sandbox</text>
+  <text x="64" y="464" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">  không cho mở localhost</text>
+  <text x="64" y="518" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">npm run test:fixture</text>
+
+  <rect x="328" y="320" width="262" height="222" rx="12" fill="#111827" stroke="#10B981" stroke-width="1.4"/>
+  <text x="344" y="348" fill="#34D399" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">2. Playwright API (TS)</text>
+  <text x="344" y="370" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12" font-weight="700">14/14 PASS · strict: true</text>
+  <text x="344" y="398" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Không mở browser → chạy ~500ms</text>
+  <text x="344" y="420" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Mạnh cho Concurrency (Promise.all)</text>
+  <text x="344" y="442" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Git diff sạch, dễ code review PR</text>
+  <text x="344" y="464" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Dễ assert nhiều lớp Oracle phức tạp</text>
+  <text x="344" y="518" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">npm run test:demo</text>
+
+  <rect x="608" y="320" width="262" height="222" rx="12" fill="#111827" stroke="#F59E0B" stroke-width="1.4"/>
+  <text x="624" y="348" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">3. Postman + Newman</text>
+  <text x="624" y="370" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="12" font-weight="700">17/17 PASS · Collection v2.1</text>
+  <text x="624" y="398" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Thân thiện với team hỗn hợp Manual</text>
+  <text x="624" y="420" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Khám phá endpoint mới cực nhanh</text>
+  <text x="624" y="442" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Newman --bail dừng sớm khi gãy</text>
+  <text x="624" y="464" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Có sẵn Fixture Runner 44 checks</text>
+  <text x="624" y="518" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">npx newman@6.2.3 run ...</text>
+
+  <rect x="888" y="320" width="264" height="222" rx="12" fill="#111827" stroke="#A78BFA" stroke-width="1.4"/>
+  <text x="904" y="348" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="13.5" font-weight="700">4. S2S Contract &amp; Faults</text>
+  <text x="904" y="370" fill="#DDD6FE" font-family="system-ui, sans-serif" font-size="12" font-weight="700">9/9 PASS · Zero external deps</text>
+  <text x="904" y="398" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• OpenAPI 3.1 Diff bắt breaking change</text>
+  <text x="904" y="420" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Giả lập Wallet ABC timeout/502</text>
+  <text x="904" y="442" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Kiểm webhook trùng / ngược thứ tự</text>
+  <text x="904" y="464" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Kiểm lệch số tiền (amount mismatch)</text>
+  <text x="904" y="518" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11">node --test 06-service-to-service/</text>
+
+  <!-- CI Pipeline Bar -->
+  <rect x="48" y="566" width="1104" height="86" rx="12" fill="#0F172A" stroke="#10B981" stroke-width="1.3"/>
+  <text x="72" y="594" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="13" font-weight="700">GITHUB ACTIONS CI FAIL-FAST PIPELINE (permissions: contents: read · timeout: 10m)</text>
+  <text x="72" y="624" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12.5">Repo Validator → Node Fixture (5) → S2S Lab (9) → Postman Fixture (17) → tsc strict → Playwright HTTP (14) → Newman CLI (17) ✓</text>
+</svg>

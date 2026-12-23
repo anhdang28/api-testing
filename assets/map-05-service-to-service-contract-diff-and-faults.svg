@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title-a5 desc-a5">
+  <title id="title-a5">Bản đồ Service-to-Service: OpenAPI 3.1 Contract Diff, Webhook HMAC và Fault Injection</title>
+  <desc id="desc-a5">Minh họa kiểm thử ranh giới giữa MiniShop và Ví ABC: OpenAPI Contract Diff bắt 5 loại breaking change và Fault Injection Mock với 9 bài test CT-01 đến FI-06.</desc>
+  <defs>
+    <linearGradient id="bg-a5" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#091022"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <marker id="arrow-a5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="680" rx="18" fill="url(#bg-a5)"/>
+  <rect x="0" y="0" width="1200" height="6" rx="3" fill="#A78BFA"/>
+
+  <!-- Header -->
+  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">SERVICE-TO-SERVICE: OPENAPI DIFF · HMAC WEBHOOK &amp; FAULT INJECTION</text>
+  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Kiểm thử ranh giới MiniShop ↔ Ví điện tử ABC (06-service-to-service/ · 9 bài test CT-01..CT-03 &amp; FI-01..FI-06)</text>
+
+  <!-- Left: OpenAPI 3.1 Contract Diff -->
+  <rect x="48" y="106" width="540" height="330" rx="14" fill="#111827" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="72" y="138" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="14" font-weight="700">1. OPENAPI 3.1 CONTRACT DIFF (CT-01 .. CT-03)</text>
+  <text x="72" y="160" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">So sánh spec v1 baseline vs v2 để chặn Breaking Change trước khi deploy!</text>
+
+  <rect x="72" y="178" width="232" height="148" rx="10" fill="#0B2219" stroke="#10B981"/>
+  <text x="88" y="202" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">✓ Additive (An toàn — PASS)</text>
+  <text x="88" y="226" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="11.5">• Thêm field optional mới</text>
+  <text x="88" y="248" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="11.5">• Thêm endpoint mới</text>
+  <text x="88" y="270" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="11.5">• Giữ nguyên kiểu dữ liệu cũ</text>
+  <text x="88" y="302" fill="#A7F3D0" font-family="system-ui, sans-serif" font-size="11">CT-01: v1 → v2-compatible</text>
+
+  <rect x="318" y="178" width="246" height="148" rx="10" fill="#1F1215" stroke="#EF4444"/>
+  <text x="334" y="202" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">✗ 5 Loại Breaking (BLOCK)</text>
+  <text x="334" y="226" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">1. Xóa endpoint / method cũ</text>
+  <text x="334" y="246" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">2. Thêm required request field</text>
+  <text x="334" y="266" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">3. Xóa response field đang dùng</text>
+  <text x="334" y="286" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">4. Đổi kiểu (integer → string)</text>
+  <text x="334" y="306" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">5. Thu hẹp enum / status code</text>
+
+  <rect x="72" y="344" width="492" height="72" rx="10" fill="#1E293B" stroke="#475569"/>
+  <text x="88" y="370" fill="#7DD3FC" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Webhook Security Gate (HMAC-SHA256 + Replay Window):</text>
+  <text x="88" y="394" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Từ chối chữ ký sai (401), timestamp quá hạn replay, và chống xử lý đúp eventId.</text>
+
+  <!-- Right: Fault Injection Mock -->
+  <rect x="612" y="106" width="540" height="330" rx="14" fill="#111827" stroke="#A78BFA" stroke-width="1.5"/>
+  <text x="636" y="138" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="14" font-weight="700">2. WALLET ABC FAULT INJECTION MOCK (FI-01 .. FI-06)</text>
+  <text x="636" y="160" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">Chủ động tiêm sự cố mạng &amp; callback để đo khả năng tự phục hồi của MiniShop:</text>
+
+  <rect x="636" y="178" width="492" height="238" rx="10" fill="#0F172A" stroke="#4C1D95"/>
+  <text x="652" y="206" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-01</tspan> timeout_after_commit → Khôi phục paymentId, 0 double-charge</text>
+  <text x="652" y="240" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-02</tspan> http_502_once → Tự retry đúng Key cũ, tạo đúng 1 intent</text>
+  <text x="652" y="274" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-03</tspan> Duplicate Webhook → Trùng eventId chỉ ghi đúng 1 bút toán</text>
+  <text x="652" y="308" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-04</tspan> Out-of-Order FAILED → Bị chặn 409, giữ nguyên trạng thái PAID</text>
+  <text x="652" y="342" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-05</tspan> Amount Mismatch → Trả 422, giữ PENDING &amp; ghi log đối soát</text>
+  <text x="652" y="376" fill="#F87171" font-family="system-ui, sans-serif" font-size="11.5"><tspan font-weight="700">FI-06</tspan> Invalid HMAC / Timestamp &gt;300s → Từ chối 401, 0 side effect</text>
+
+  <!-- Bottom: Sequence Diagram Visual -->
+  <rect x="48" y="458" width="1104" height="194" rx="14" fill="#111827" stroke="#334155" stroke-width="1.4"/>
+  <text x="72" y="488" fill="#34D399" font-family="system-ui, sans-serif" font-size="14" font-weight="700">3. KIẾN TRÚC XỬ LÝ SỰ CỐ "TIMEOUT AFTER COMMIT" (NGUY HIỂM NHẤT TRONG THANH TOÁN)</text>
+
+  <rect x="72" y="510" width="220" height="114" rx="10" fill="#1E293B" stroke="#38BDF8"/>
+  <text x="88" y="536" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">1. MiniShop gọi Ví ABC</text>
+  <text x="88" y="560" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">POST /payments/intents</text>
+  <text x="88" y="580" fill="#7DD3FC" font-family="ui-monospace, monospace" font-size="11">Key: pay-O101</text>
+  <text x="88" y="604" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Số tiền: 240,000 VND</text>
+
+  <line x1="292" y1="567" x2="328" y2="567" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-a5)"/>
+
+  <rect x="334" y="510" width="248" height="114" rx="10" fill="#1F1215" stroke="#EF4444"/>
+  <text x="350" y="536" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">2. Ví đã trừ tiền → Rớt mạng</text>
+  <text x="350" y="560" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">Ví commit giao dịch xong nhưng</text>
+  <text x="350" y="580" fill="#FEE2E2" font-family="system-ui, sans-serif" font-size="11.5">response bị timeout dọc đường!</text>
+  <text x="350" y="604" fill="#F87171" font-family="system-ui, sans-serif" font-size="11">MiniShop chưa biết đã trừ hay chưa</text>
+
+  <line x1="582" y1="567" x2="618" y2="567" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-a5)"/>
+
+  <rect x="624" y="510" width="234" height="114" rx="10" fill="#1E293B" stroke="#F59E0B"/>
+  <text x="640" y="536" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">3. Retry đúng Key cũ</text>
+  <text x="640" y="560" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="11.5">MiniShop gửi lại với đúng</text>
+  <text x="640" y="580" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="11">Key: pay-O101</text>
+  <text x="640" y="604" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11">Hoặc đối soát qua Webhook</text>
+
+  <line x1="858" y1="567" x2="894" y2="567" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-a5)"/>
+
+  <rect x="900" y="510" width="228" height="114" rx="10" fill="#0B2219" stroke="#10B981"/>
+  <text x="916" y="536" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">4. Sổ cái khớp 100%</text>
+  <text x="916" y="560" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="11.5">• Ví trả lại intentId cũ</text>
+  <text x="916" y="580" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="11.5">• Tổng tiền trừ = 240,000đ</text>
+  <text x="916" y="604" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11">• 0 double-charge (FI-01 ✓)</text>
+</svg>

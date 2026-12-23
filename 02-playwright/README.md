@@ -1,5 +1,7 @@
 # 2. Playwright API automation: biến nghi ngờ thành test có oracle
 
+![Bản đồ Idempotency Key, Conflict 409 và Concurrency Tranh Tồn kho Cuối](../assets/map-02-idempotency-concurrency-and-double-order.svg)
+
 ## Câu chuyện
 
 Hai response `201` cùng `orderId` trông có vẻ ổn. Nhưng nếu server vô tình ghi thêm một order ẩn, test chỉ so response vẫn xanh. Vì vậy case [ORD-02](../01-api-testing/casebook.md) kiểm ba lớp: response, **audit count theo cart** và tồn kho. Test được viết bằng Playwright ở [repo mẫu chạy được](example-repo/README.md).

@@ -1,5 +1,7 @@
 # 1. Kiến thức API Testing: Từ Một Đơn Hàng Bị Tạo Hai Lần
 
+![Bản đồ Tư duy API Testing Beyond 201 Created và Lộ trình 6 Phần](../assets/map-01-api-testing-roadmap-and-oracle-mindset.svg)
+
 > **Điều hướng nhanh trong phần 1:** [1.1 API & 20 Endpoint](#11-api-là-gì-có-những-loại-nào) · [1.2 Bộ case QA cần cân nhắc](#12-bộ-case-qa-phải-cân-nhắc-khi-thiết-kế-test-api) · [Casebook chi tiết](casebook.md) · [12 tình huống nâng cao](advanced-scenarios.md) · [Template](templates.md) · [Chọn công cụ](tools.md)
 
 ## Câu chuyện mở đầu

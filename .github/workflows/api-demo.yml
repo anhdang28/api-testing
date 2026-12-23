@@ -7,6 +7,7 @@ on:
 jobs:
   api-demo:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -14,6 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate repository links, Mermaid, SVG hygiene & sanitization
+        run: node scripts/validate-repo.mjs
       - name: Install pinned Playwright package
         run: npm ci --prefix 02-playwright/example-repo --ignore-scripts --no-audit --no-fund
       - name: Contract smoke without HTTP
@@ -29,6 +32,7 @@ jobs:
       - name: Newman collection regression
         shell: bash
         run: |
+          set -euo pipefail
           node 02-playwright/example-repo/demo-server.mjs &
           demo_pid=$!
           trap 'kill "$demo_pid" 2>/dev/null || true' EXIT

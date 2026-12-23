@@ -6,11 +6,11 @@ Input cho agent là [hợp đồng MiniShop](../01-api-testing/README.md) và [c
 
 ```mermaid
 flowchart LR
-    S["Contract & Risk<br/>(MiniShop Spec)"] --> A1["Lượt 1: Agent thiết kế<br/>Matrix + Gap + Open Questions"]
-    A1 --> QA1["QA chốt Expected<br/>& loại case trùng"]
-    QA1 --> Impl["Viết test code<br/>có Oracle độc lập"]
-    Impl --> A2["Lượt 2: Reviewer Agent<br/>Tìm phản ví dụ xanh giả"]
-    A2 --> Run["Chạy thực tế<br/>& lưu Evidence / Verdict"]
+    S["Contract & Risk\n(MiniShop Spec)"] --> A1["Lượt 1: Agent thiết kế\nMatrix + Gap + Open Questions"]
+    A1 --> QA1["QA chốt Expected\n& loại case trùng"]
+    QA1 --> Impl["Viết test code\ncó Oracle độc lập"]
+    Impl --> A2["Lượt 2: Reviewer Agent\nTìm phản ví dụ xanh giả"]
+    A2 --> Run["Chạy thực tế\n& lưu Evidence / Verdict"]
 ```
 
 ## Lượt 1 — agent thiết kế, QA chốt expected

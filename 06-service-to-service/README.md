@@ -1,5 +1,7 @@
 # 6. MiniShop tích hợp ví ABC: test ở ranh giới hai service
 
+![Bản đồ Service-to-Service: OpenAPI 3.1 Contract Diff, Webhook HMAC và Fault Injection](../assets/map-05-service-to-service-contract-diff-and-faults.svg)
+
 ## Tình huống
 
 Khách đặt đơn `O-101` trị giá **240.000 VND**. MiniShop nhờ ví ABC tạo giao dịch. Trình duyệt chờ rồi timeout, nhưng ví đã ghi nhận thanh toán. Một phút sau ví gửi callback hai lần. Nếu hệ thống chỉ test `POST /orders` trả `201`, QA có thể bỏ sót đơn bị thu tiền hai lần, đơn mãi pending hoặc đơn được đánh dấu paid dù callback giả mạo.
