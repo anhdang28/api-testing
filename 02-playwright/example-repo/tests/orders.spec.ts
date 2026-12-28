@@ -4,7 +4,7 @@ import { cartWithItem, login, resetDemo } from './support';
 
 test.beforeEach(async ({ request }) => { await resetDemo(request); });
 
-test('ORD-IDEM-01: retry cùng key có một order, stock chỉ giảm một lần', async ({ request }) => {
+test('ORD-IDEM-01: retry with same key creates one order and deducts stock once', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const admin = await login(request, 'admin');
   const stockBefore = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
@@ -54,7 +54,7 @@ test('ORD-IDEM-01: retry cùng key có một order, stock chỉ giảm một l�
   }
 });
 
-test('ORD-IDEM-02: cùng key nhưng cart khác bị từ chối và không giữ hàng thêm', async ({ request }) => {
+test('ORD-IDEM-02: reusing same key with a different cart is rejected without reserving extra stock', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const admin = await login(request, 'admin');
   const firstCart = await cartWithItem(request, buyer.headers, 1);
@@ -77,7 +77,7 @@ test('ORD-IDEM-02: cùng key nhưng cart khác bị từ chối và không giữ
   }
 });
 
-test('ORD-BOUND-01: quantity vượt tồn kho (3 > 2) bị từ chối khi checkout, không giữ hàng', async ({ request }) => {
+test('ORD-BOUND-01: quantity exceeding stock (3 > 2) is rejected at checkout without reserving stock', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const admin = await login(request, 'admin');
   const cartId = await cartWithItem(request, buyer.headers, 3);
@@ -93,7 +93,7 @@ test('ORD-BOUND-01: quantity vượt tồn kho (3 > 2) bị từ chối khi chec
   expect((await stock.json()).availableQty).toBe(2);
 });
 
-test('ORD-SEC-01: client gửi đè totalAmount/status/owner không thay đổi dữ liệu server tính', async ({ request }) => {
+test('ORD-SEC-01: client-supplied totalAmount/status/owner overrides do not alter server-computed order data', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const cartId = await cartWithItem(request, buyer.headers, 2);
   const response = await request.post('/orders', {

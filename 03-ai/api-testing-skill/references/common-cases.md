@@ -1,17 +1,17 @@
-# Common API case ideas — chọn theo hợp đồng
+# Common API Case Ideas — Filter by Contract
 
-Đây là thư viện gợi ý cho skill, **không phải 100% bắt buộc ở mọi API**. Mỗi case đưa vào suite phải có expected source, rủi ro và oracle quan sát được.
+This reference library guides the skill; it is **never a mandatory checklist to copy blindly onto every endpoint**. Every case entering a suite requires an expected source, a clear risk, and an observable oracle.
 
-| Loại API | Case cần cân nhắc | Câu hỏi tránh xanh giả |
+| API Archetype | Scenarios to Consider | Anti-False-Green Question |
 | --- | --- | --- |
-| GET detail | ID hợp lệ, không tồn tại, sai định dạng; user khác; cache | Dữ liệu trả về thuộc đúng owner/phiên bản chứ? |
-| GET list | rỗng, trang đầu/cuối, page size biên, filter + sort, duplicate giữa trang | Có item bị mất/trùng khi đổi trang hoặc dữ liệu biến động không? |
-| POST create | hợp lệ, thiếu/sai kiểu, biên, duplicate, retry, lỗi phụ thuộc | Có đúng một tài nguyên/side effect được tạo không? |
-| PUT/PATCH | sửa field cho phép, field không cho phép, xung đột version, status transition | Field khác có bị thay đổi ngoài ý muốn không? |
-| DELETE/cancel | tồn tại/không tồn tại, gọi lặp, quyền, cleanup/compensation | Dữ liệu liên quan và reservation còn mồ côi không? |
-| Auth/token | không/sai/hết hạn/thu hồi token, refresh, role/object/property | Có rò rỉ dữ liệu hay dùng token cũ sau logout không? |
-| Async/webhook | pending → final, callback trễ/lặp/sai thứ tự, signature sai, timeout | Trạng thái cuối và ledger có nhất quán không? |
-| Upload | loại file, MIME thật, size biên, tên file, ảnh lỗi, quyền | File có đọc lại được, an toàn và đúng chủ sở hữu không? |
-| Transaction/retry | timeout sau khi server xử lý, cùng/khác idempotency key, đồng thời | Có thu tiền/giữ hàng hai lần hoặc rollback thiếu không? |
+| GET detail | Valid ID, missing ID, malformed ID; other user (BOLA); caching | Does returned data belong to the right owner and version? |
+| GET list | Empty list, first/last page, `pageSize` boundaries, filter + sort, cross-page duplicates | Are any items duplicated or skipped across pages or mutations? |
+| POST create | Valid, missing/typed fields, boundaries, duplicate, retry, downstream failure | Was strictly one resource and side effect created? |
+| PUT / PATCH | Allowed fields, forbidden fields (mass assignment), version conflict, state transition | Were unrelated fields left untouched? |
+| DELETE / cancel | Existing vs. missing, repeated call, authorization, cleanup/compensation | Are child records or reservations left orphaned? |
+| Auth / token | Missing/invalid/expired/revoked token, refresh rotation, RBAC/BOLA/property auth | Is any data leaked or old token accepted after logout? |
+| Async / webhook | Pending → terminal, late/duplicate/out-of-order callbacks, bad HMAC, timeout | Do terminal state and ledger agree? |
+| Upload | File type, true magic bytes, size boundaries, path traversal names, corrupt bytes, RBAC | Can the stored file be read safely with proper ownership? |
+| Transaction / retry | Post-commit timeout, same vs. different idempotency key, concurrent `Promise.all` | Could funds or stock ever be deducted twice or half-rolled back? |
 
-Ví dụ MiniShop: `POST /orders` cần retry, concurrency và đối chiếu inventory; `GET /products` cần paging/cache nhưng không có rollback. Danh mục rủi ro chung tham khảo [OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0x11-t10/); kỹ thuật thiết kế test tham khảo [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf).
+MiniShop example: `POST /orders` needs idempotency, concurrency, and inventory reconciliation; `GET /products` needs pagination/caching but not transaction rollback. Risk taxonomy references [OWASP API Security Top 10](https://api-security.owasp.org/editions/2023/en/0x11-t10/); test design references [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf).

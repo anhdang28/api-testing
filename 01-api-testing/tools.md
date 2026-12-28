@@ -1,34 +1,34 @@
-# 1.4. Chọn công cụ API testing theo bài toán
+# 1.4. Choosing the Right API Testing Tool for the Problem
 
-## Tình huống
+## Scenario
 
-MiniShop có ba nhu cầu khác nhau: QA cần **khám phá** một endpoint mới, team cần **regression** checkout mỗi PR, và vận hành cần biết API có chịu được cao điểm bán hàng. Một công cụ không giải tốt cả ba việc.
+MiniShop has three distinct needs: QA needs to **explore** a new endpoint, the team needs **regression** on every PR, and ops needs to know whether checkout survives peak traffic. No single tool excels at all three.
 
-| Công cụ | Hợp khi | Cần cân nhắc | Ví dụ MiniShop |
+| Tool | Best Fit When | Trade-Offs to Weigh | MiniShop Example |
 | --- | --- | --- | --- |
-| **curl / HTTP client nhẹ** | Debug request đơn lẻ, tái hiện nhanh, kiểm tra headers | Dễ thiếu assertion và lưu vết khi bộ test lớn | Gửi lại đúng request tạo đơn với key cũ |
-| **Postman** | QA manual hoặc team hỗn hợp cần chia sẻ collection, environment, script | Collection lớn dễ khó review diff; secret và biến môi trường phải quản lý kỹ | Khám phá giỏ → đơn → payment intent |
-| **Newman** | Đã có collection Postman JSON v2.1, cần chạy local/CI | Không hỗ trợ collection v3; check version trước khi chọn | Chạy regression collection checkout trong CI |
-| **Postman CLI** | Collection mới, workflow Postman hiện hành và CI | Cách chạy/đăng nhập khác Newman; cân nhắc chi phí và chính sách team | Chạy collection v3 hoặc nội dung Postman mới |
-| **Playwright API** | Team TypeScript/JavaScript, cần test versioned cùng code và CI; có thể kết hợp UI | Cần kỹ năng code và fixture/data cleanup tốt | Kiểm tra retry đơn và đọc lại trạng thái |
-| **REST Assured** | Backend Java, tester/dev quen JVM, test sát code service | Thêm stack Java nếu team không dùng Java | Test Order service trong repo backend Java |
-| **pytest + HTTP client** | Team Python và cần fixture/parametrize linh hoạt | Cần tự chọn HTTP client, schema library, report | Test data matrix cho validation |
-| **Pact** | Consumer và provider do hai team phát triển, cần phát hiện breaking change sớm | Contract không thay thế test end-to-end, auth hay nghiệp vụ | MiniShop ↔ ví ABC kiểm request/response đã thỏa thuận |
-| **k6** | Cần đo tải, p95/p99 và tỉ lệ lỗi theo SLO | Không dùng tải cao trên môi trường chung khi chưa điều phối | Mô phỏng cao điểm `GET /products`/checkout |
+| **curl / Lightweight HTTP client** | Single-request debugging, quick reproduction, header inspection | Lacks structured assertions and reporting at scale | Replaying an exact `POST /orders` request with a reused key |
+| **Postman** | Manual QA or hybrid teams sharing collections, environments, and scripts | Large JSON diffs are harder to code-review; requires strict secret hygiene | Exploring cart → order → payment intent |
+| **Newman** | Existing Postman Collection v2.1 suites running in CLI/CI | Does not support collection v3; verify format before adopting | Running checkout regression collection in GitHub Actions |
+| **Postman CLI** | Modern Postman workflows and v3 collections in CI | Different auth/CLI ergonomics than Newman; review licensing/policy | Running newer v3 Postman collections |
+| **Playwright API** | JS/TS teams wanting versioned code in Git, strict types, and optional UI pairing | Requires coding discipline, fixtures, and solid data cleanup | Verifying checkout retries, concurrency, and independent audit oracles |
+| **REST Assured** | Java/JVM backend teams keeping tests close to service code | Adds JVM stack if team is not on Java | Testing Order Service inside a Java microservice repo |
+| **pytest + HTTP client** | Python teams needing flexible fixtures and parametrization | Requires choosing HTTP client, schema validator, and reporter | Data-driven validation matrices |
+| **Pact / OpenAPI Diff** | Two teams own consumer and provider and need early breaking-change alerts | Contracts never replace E2E auth, business rules, or sandbox payments | Catching MiniShop ↔ Wallet ABC schema breaks pre-deploy |
+| **k6** | Measuring load, `p95`/`p99`, and error rates against SLOs | Never fire high load at shared environments without coordination | Simulating flash-sale traffic on `GET /products` and checkout |
 
-### Quyết định theo quy mô và năng lực QA
+### Scaling Tooling by Team Maturity
 
-| Team | Bộ công cụ khởi đầu hợp lý | Khi nào nâng cấp |
+| Team Profile | Practical Starting Stack | When to Level Up |
 | --- | --- | --- |
-| 1–2 QA, ít API, chưa có CI | Postman + collection nhỏ + template case/bug | Khi regression lặp nhiều, thêm runner và review collection trong Git |
-| Team JS/TS, release liên tục | Postman để khám phá; Playwright API cho test lặp trong CI | Thêm contract test khi tách service/team; k6 khi có SLO tải |
-| Team Java/backend lớn | REST Assured gần service; Postman cho điều tra | Contract verification và pipeline theo service |
-| Nhiều service, payment/rủi ro cao | Contract + test tích hợp + đối soát + load test có mục tiêu | Tăng observability, dữ liệu cô lập và gate theo rủi ro |
+| 1–2 QAs, few APIs, no CI yet | Postman + compact collection + case/bug templates | Add CLI runner and Git-reviewed collections once regressions repeat |
+| JS/TS team shipping continuously | Postman for exploration; Playwright API for CI regression | Add contract diff when splitting services; k6 once load SLOs exist |
+| Java backend organization | REST Assured close to services; Postman for investigation | Add provider contract verification and per-service pipelines |
+| Multi-service / payment-critical | Contract tests + fault injection + reconciliation + targeted load tests | Add correlation tracing, isolated environments, and risk-based gates |
 
-Đây là **khuyến nghị suy ra từ đặc tính công cụ**, không phải bảng xếp hạng thị trường. Chọn sau khi xem: ngôn ngữ hệ thống, quyền truy cập môi trường, độ khó setup data, thời gian bảo trì, khả năng CI và kỹ năng của QA. Người mới có thể bắt đầu bằng Postman; QA biết code có thể sớm chuyển critical regression sang Playwright/pytest/REST Assured tùy stack.
+This matrix reflects **practical trade-offs**, not a universal ranking. Decide based on stack alignment, environment access, test data setup, maintenance cost, CI integration, and team skills.
 
-**Nguồn:** [Postman test scripts](https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts) · [Newman](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman) · [Postman CLI so với Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) · [Playwright API](https://playwright.dev/docs/api-testing) · [REST Assured](https://rest-assured.io/docs/usage/) · [Pact](https://docs.pact.io/) · [k6](https://grafana.com/docs/k6/latest/testing-guides/api-load-testing/).
+**Sources:** [Postman test scripts](https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts) · [Newman](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman) · [Postman CLI vs Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli) · [Playwright API](https://playwright.dev/docs/api-testing) · [REST Assured](https://rest-assured.io/docs/usage/) · [Pact](https://docs.pact.io/) · [k6](https://grafana.com/docs/k6/latest/testing-guides/api-load-testing/).
 
 ---
 
-[← Template QA](templates.md) · [🏠 Trang chủ](../README.md) · [Phần 2: Playwright API Automation →](../02-playwright/README.md)
+[← QA Templates](templates.md) · [🏠 Home](../README.md) · [Part 2: Playwright API Automation →](../02-playwright/README.md)

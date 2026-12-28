@@ -4,7 +4,7 @@ import { cartWithItem, login, resetDemo } from './support';
 
 test.beforeEach(async ({ request }) => { await resetDemo(request); });
 
-test('AUTH-LIFE-01: refresh thu hồi access và refresh token cũ', async ({ request }) => {
+test('AUTH-LIFE-01: refresh revokes previous access and refresh tokens', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const refresh = await request.post('/auth/refresh', { data: { refreshToken: buyer.refreshToken } });
   expect(refresh.status()).toBe(200);
@@ -17,7 +17,7 @@ test('AUTH-LIFE-01: refresh thu hồi access và refresh token cũ', async ({ re
   expect(newAccess.status()).toBe(200);
 });
 
-test('AUTH-BOLA-01: buyer khác không đọc được order của U-101', async ({ request }) => {
+test('AUTH-BOLA-01: another buyer cannot read U-101 orders', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const other = await login(request, 'other');
   const cartId = await cartWithItem(request, buyer.headers, 1);
@@ -37,7 +37,7 @@ test('AUTH-BOLA-01: buyer khác không đọc được order của U-101', async
   }
 });
 
-test('AUTH-LOGOUT-01: logout thu hồi access token ngay lập tức', async ({ request }) => {
+test('AUTH-LOGOUT-01: logout revokes access token immediately', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const logout = await request.post('/auth/logout', { headers: buyer.headers });
   expect(logout.status()).toBe(200);
@@ -45,7 +45,7 @@ test('AUTH-LOGOUT-01: logout thu hồi access token ngay lập tức', async ({ 
   expect(afterLogout.status()).toBe(401);
 });
 
-test('AUTH-BOLA-02: buyer khác không thể hủy order của U-101 và trạng thái không đổi', async ({ request }) => {
+test('AUTH-BOLA-02: another buyer cannot cancel U-101 orders and status remains unchanged', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const other = await login(request, 'other');
   const cartId = await cartWithItem(request, buyer.headers, 1);

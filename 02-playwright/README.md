@@ -1,71 +1,71 @@
-# 2. Playwright API automation: biến nghi ngờ thành test có oracle
+# 2. Playwright API Automation: Turning Suspicion into Oracle-Backed Tests
 
-![Bản đồ Idempotency Key, Conflict 409 và Concurrency Tranh Tồn kho Cuối](../assets/map-02-idempotency-concurrency-and-double-order.svg)
+![Idempotency Key, 409 Conflict and Stock Concurrency Map](../assets/map-02-idempotency-concurrency-and-double-order.svg)
 
-## Câu chuyện
+## Story
 
-Hai response `201` cùng `orderId` trông có vẻ ổn. Nhưng nếu server vô tình ghi thêm một order ẩn, test chỉ so response vẫn xanh. Vì vậy case [ORD-02](../01-api-testing/casebook.md) kiểm ba lớp: response, **audit count theo cart** và tồn kho. Test được viết bằng Playwright ở [repo mẫu chạy được](example-repo/README.md).
+Two `201` responses returning the same `orderId` look reassuring at first glance. Yet if the backend silently inserts a duplicate shadow order, a test that only compares HTTP responses still turns green. That is why case [ORD-02](../01-api-testing/casebook.md) verifies three independent layers: the response body, **admin audit count by cart**, and remaining inventory. All tests are implemented with Playwright in the [runnable example repo](example-repo/README.md).
 
-## Chọn lớp test trước khi viết code
+## Choosing the Test Layer Before Writing Code
 
-| Lớp | Câu hỏi MiniShop | Môi trường, tốc độ và giới hạn |
+| Layer | MiniShop Question | Environment, Speed & Limitations |
 | --- | --- | --- |
-| Component/service | Order service từ chối key trùng payload khác? | Nhanh, fake dependency; không chứng minh ví thật hoạt động |
-| API integration | Cart → order → inventory có nhất quán? | Chạy trên MiniShop demo; cần reset dữ liệu và oracle side effect |
-| API end-to-end sandbox | Order → ví ABC → webhook → ledger? | Gần nghiệp vụ thật; chậm, phụ thuộc sandbox và contract hai team |
-| Load/chaos | Checkout chịu tải và provider timeout? | Dùng công cụ/môi trường riêng; không suy từ một Playwright test |
+| Component / Service | Does Order Service reject a reused key with a different payload? | Fast, fake dependencies; does not prove a real wallet works |
+| API Integration | Are cart → order → inventory transitions consistent? | Runs against MiniShop demo; requires state reset and side-effect oracles |
+| API E2E Sandbox | Does Order → Wallet ABC → webhook → ledger reconcile? | Close to production behavior; slower, depends on sandbox & cross-team contract |
+| Load / Chaos | Does checkout survive peak load and provider timeouts? | Requires dedicated tooling and environment; never extrapolate from one Playwright test |
 
-Playwright dùng `APIRequestContext` cho HTTP request, test runner cho assertion, fixture, report và CI. `request` fixture trong test này không mở browser. Khi test UI có thể dùng API để setup data; phải kiểm rõ context/cookie nào được chia sẻ. [Tài liệu Playwright API testing](https://playwright.dev/docs/api-testing).
+Playwright provides `APIRequestContext` for HTTP calls along with assertions, fixtures, reporting, and CI ergonomics. The `request` fixture used here never launches a browser. When combining UI and API tests, verify which browser context or cookie jar is shared. See [Playwright API testing docs](https://playwright.dev/docs/api-testing).
 
-## Repo ví dụ hiện có gì?
+## What Is Inside the Example Repo?
 
 ```text
 example-repo/
-├── demo-server.mjs                 # MiniShop in-memory, chỉ để học/test
-├── demo-server.contract.test.mjs   # 5 contract smoke bằng Node, không cần mở port
-├── package.json                    # Playwright pin version
-├── package-lock.json               # Lockfile cho npm ci trên CI
+├── demo-server.mjs                 # In-memory MiniShop fixture for learning/testing
+├── demo-server.contract.test.mjs   # 5 Node contract smoke tests, no localhost port needed
+├── package.json                    # Pinned Playwright & TypeScript versions
+├── package-lock.json               # Lockfile for deterministic npm ci runs
 ├── playwright.config.ts            # baseURL, webServer, workers=1
 ├── tsconfig.json                   # strict typecheck, noEmit
-├── verification.md                 # Log chạy kiểm chứng thực tế trên local demo
+├── verification.md                 # Local execution evidence log
 └── tests/
-    ├── support.ts                  # login, reset demo, cart setup
+    ├── support.ts                  # login, demo reset, cart setup helpers
     ├── auth.spec.ts                # token rotation, logout revocation, BOLA read & cancel
-    ├── orders.spec.ts              # retry, conflict 409, boundary stock, mass assignment, cleanup
-    ├── products.spec.ts            # paging, 404, buyer bị chặn + verify 404
-    ├── concurrency.spec.ts         # hai buyer tranh stock cuối + 1 buyer bắn Promise.all trùng Idempotency-Key
-    └── webhook.spec.ts             # HMAC signature, replay, mismatch, duplicate, PAID cancel guard
+    ├── orders.spec.ts              # retry, 409 conflict, stock boundary, mass assignment, cleanup
+    ├── products.spec.ts            # paging, 404, buyer RBAC rejection + 404 read-back
+    ├── concurrency.spec.ts         # two buyers racing last stock + single buyer concurrent Promise.all same-key retry
+    └── webhook.spec.ts             # HMAC signature, replay window, mismatch, duplicate, PAID cancel guard
 ```
 
-**Chạy thử:** `cd 02-playwright/example-repo && npm ci --ignore-scripts && npm run typecheck && npm run test:demo`. Playwright tự bật demo server ở `127.0.0.1:3000`, reset state trước từng test, chạy **15 API test qua HTTP** rồi tắt server. Nếu môi trường không cho mở localhost, `npm run test:fixture` vẫn kiểm 5 tình huống cốt lõi bằng handler trực tiếp. Xem danh sách đầy đủ từng case tại [example-repo/README.md](example-repo/README.md).
+**Quick run:** `cd 02-playwright/example-repo && npm ci --ignore-scripts && npm run typecheck && npm run test:demo`. Playwright automatically launches the demo server on `127.0.0.1:3000`, resets state before each test, runs **15 API tests over HTTP**, and shuts the server down. In restricted environments where binding localhost is blocked, `npm run test:fixture` still verifies 5 core scenarios directly against the request handler. See the full case inventory in [example-repo/README.md](example-repo/README.md).
 
-### Những quyết định QA thể hiện trong code
+### QA Decisions Reflected in the Code
 
-1. **Oracle độc lập:** `orders.spec.ts` đọc `/qa/orders?cartId` bằng admin để đếm order, không chỉ so hai response của buyer. Endpoint này chỉ có trong demo; hệ thống thật cần truy vấn read-only hoặc API audit được cấp quyền.
-2. **Data isolation:** key mới bằng UUID; cart mới cho mỗi case; demo reset state qua `/qa/reset` và `workers=1`. Production không được có endpoint reset kiểu này.
-3. **Negative test có side effect:** buyer `POST /products` trả `403`, rồi `GET /products/P-HACK` phải `404`; không coi 403 đơn lẻ là đủ.
-4. **Bảo mật theo đối tượng & thuộc tính:** `U-102` không đọc hoặc hủy được đơn `U-101` (`404` + đọc lại bằng owner để chắc chắn trạng thái không đổi); body tạo đơn chứa `totalAmount: 1, status: 'PAID', owner: 'U-102'` không thể ghi đè giá trị server tính (`ORD-SEC-01`).
-5. **Bất đồng bộ & chuyển trạng thái có bằng chứng:** test webhook gửi chữ ký sai, timestamp quá hạn, sai amount, event hợp lệ, event lặp và xung đột payload; đếm đúng một ledger entry, rồi xác nhận đơn `PAID` không thể bị hủy bằng `/cancel` (`409` và stock không tăng ngược). Case này dùng secret giả của demo, không dùng secret ví thật.
-6. **Cleanup và giới hạn:** order pending được hủy trong `finally` và kiểm stock phục hồi. Nếu response tạo order bị mất trước khi lấy `orderId`, cần tra theo cart/key hoặc job dọn sandbox; sample chưa mô phỏng cắt kết nối sau commit.
+1. **Independent Oracles:** `orders.spec.ts` queries `/qa/orders?cartId` as an admin to count orders rather than merely comparing two buyer responses. That helper endpoint exists only in the demo; real systems require an authorized audit API or read-only database query.
+2. **Data Isolation:** Fresh UUID keys and new carts per test; demo state resets via `/qa/reset` with `workers=1`. Never expose a reset endpoint like this in production.
+3. **Negative Tests with Side-Effect Checks:** A buyer calling `POST /products` receives `403`, followed by `GET /products/P-HACK` asserting `404`; a standalone `403` is not sufficient proof.
+4. **Object-Level & Property-Level Security:** `U-102` cannot read or cancel `U-101`'s order (`404` plus owner read-back proving status stayed `PENDING_PAYMENT`); submitting `totalAmount: 1, status: 'PAID', owner: 'U-102'` in checkout cannot overwrite server-computed fields (`ORD-SEC-01`).
+5. **Async Callbacks & State Transitions with Proof:** `webhook.spec.ts` tests invalid signature, expired timestamp, mismatched amount, valid `PAID`, duplicate event, payload tampering with the same `eventId`, and attempting to cancel a `PAID` order (`409` with stock remaining `0`), verifying the admin payment ledger has strictly 1 row. It uses a public demo secret, never a real provider secret.
+6. **Cleanup & Boundaries:** Pending orders are cancelled in `finally` with inventory restoration verified. If the initial checkout response drops before `orderId` is parsed, cleanup requires lookup by cart/key or a scheduled sandbox sweeper; see [Part 6](../06-service-to-service/README.md) for post-commit timeout fault injection.
 
-**Một câu hỏi nghiệp vụ chưa đóng:** frontend có dùng lại cùng `Idempotency-Key` khi người mua bấm lần hai không? Nếu nó tạo key mới, demo hiện có thể tạo hai order từ cùng cart khi còn stock. Contract hiện chỉ hứa retry **cùng key**; case [ORD-07](../01-api-testing/casebook.md) giữ câu hỏi này mở cho product/client thay vì tự coi đó là PASS.
+**Open business question:** Does the frontend reuse the exact same `Idempotency-Key` when a buyer double-clicks checkout? If the client generates a fresh key each click, the demo can create two orders from the same cart while stock remains. The current contract only guarantees idempotency for **same-key** retries; [ORD-07](../01-api-testing/casebook.md) intentionally leaves that product/client decision open rather than faking a PASS.
 
-### Điều test demo chưa chứng minh
+### What the Demo Suite Does Not Prove
 
-Server in-memory xử lý request trong một process. Case `Promise.all` cho thấy một bất biến trên demo, **không chứng minh** hệ thống nhiều instance/DB không oversell. Demo cũng chưa có file upload, cache, rate limit, circuit breaker, payment intent provider thật hay test tải. Các mục này được thiết kế trong [casebook](../01-api-testing/casebook.md) và [phần hai service](../06-service-to-service/README.md), cần contract/môi trường phù hợp mới chạy.
+The in-memory server handles requests inside a single Node.js process. `Promise.all` concurrency tests (`INV-RACE-01` and `ORD-IDEM-RACE-01`) verify invariants on the demo, **not** distributed locking or database transaction isolation across multiple production instances. The demo also omits file uploads, caching, rate limits, circuit breakers, live payment providers, and load testing. Those are designed in the [casebook](../01-api-testing/casebook.md) and [Service-to-Service lab](../06-service-to-service/README.md) and require real environments/contracts to validate fully.
 
-## Review test automation như review code sản phẩm
+## Reviewing Test Automation Like Production Code
 
-| Câu hỏi reviewer | Ví dụ phản chứng |
+| Reviewer Question | Counterexample Test |
 | --- | --- |
-| Nếu server tạo hai order nhưng trả cùng ID, test có đỏ? | Chỉ so `orderId` thì không; audit count bắt được. |
-| Nếu `403` nhưng sản phẩm vẫn được tạo, test có đỏ? | Có `GET` đọc lại. |
-| Nếu webhook lặp ghi hai ledger rows, test có đỏ? | Có audit ledger count. |
-| Nếu test fail giữa chừng, dữ liệu có được dọn? | `finally` dọn khi biết ID; trường hợp mất ID phải báo gap. |
-| Expected lấy từ đâu? | Contract giả định MiniShop, case ID và nguồn nằm ở phần 1. |
+| If the server creates 2 orders but returns the same ID, does the test fail? | Comparing `orderId` alone misses it; the admin audit count catches it. |
+| If `403` is returned yet the product is still inserted, does the test fail? | A follow-up `GET` read-back catches it. |
+| If a duplicate webhook writes 2 ledger rows, does the test fail? | The payment ledger count catches it. |
+| If a test fails mid-way, is test data cleaned up? | `finally` cleans up when `orderId` is known; lost-ID gaps are documented explicitly. |
+| Where do expected results come from? | The MiniShop simulated contract; case IDs and sources live in Part 1. |
 
-**Nguồn:** [Playwright API testing](https://playwright.dev/docs/api-testing) · [Playwright test configuration](https://playwright.dev/docs/test-configuration) · [GitHub Actions Node.js](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
+**Sources:** [Playwright API testing](https://playwright.dev/docs/api-testing) · [Playwright test configuration](https://playwright.dev/docs/test-configuration) · [GitHub Actions Node.js](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs).
 
 ---
 
-[← Phần 1: Kiến thức API Testing](../01-api-testing/README.md) · [🏠 Trang chủ](../README.md) · [Xem Example Repo →](example-repo/README.md) · [Phần 3: API Testing với AI →](../03-ai/README.md)
+[← Part 1: API Testing Fundamentals](../01-api-testing/README.md) · [🏠 Home](../README.md) · [View Example Repo →](example-repo/README.md) · [Part 3: API Testing with AI →](../03-ai/README.md)

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MiniShop QA — checkout regression",
-    "description": "MiniShop demo contract (in-memory fixture dùng để thực hành, không phải hệ thống production). Không export giá trị bí mật.",
+    "description": "MiniShop demo contract (in-memory educational fixture, not a production system). Never export real secrets.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -35,7 +35,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Loại trạng thái cũ để run fail không vô tình dùng ID/token từ lần trước.",
+                  "// Clear previous state so a failed run never reuses stale IDs or tokens.",
                   "['access_token', 'cart_id', 'order_id', 'idempotency_key', 'stock_before', 'admin_token'].forEach(k => pm.environment.unset(k));"
                 ]
               }
@@ -46,7 +46,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('AUTH-01: login trả token', () => {",
+                  "pm.test('AUTH-01: login returns access token', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
                   "});",
@@ -75,7 +75,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('CAT-01: trang đầu có đúng contract', () => {",
+                  "pm.test('CAT-01: first page matches contract', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.data).to.be.an('array');",
                   "  pm.expect(body.data.length).to.be.at.most(2);",
@@ -106,7 +106,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('INV-01: đủ tồn kho trước test', () => {",
+                  "pm.test('INV-01: sufficient stock before test', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.availableQty).to.be.a('number').and.at.least(Number(pm.environment.get('qty')));",
                   "});",
@@ -153,7 +153,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('CART-01: tạo giỏ', () => {",
+                  "pm.test('CART-01: create cart', () => {",
                   "  pm.expect(pm.response.code).to.eql(201);",
                   "  pm.expect(body.cartId).to.be.a('string').and.not.empty;",
                   "});",
@@ -194,7 +194,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('CART-02: thêm hai sản phẩm', () => pm.expect(pm.response.code).to.eql(200));"
+                  "pm.test('CART-02: add two units', () => pm.expect(pm.response.code).to.eql(200));"
                 ]
               }
             }
@@ -219,7 +219,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('CART-03: tổng giỏ theo giá fixture', () => {",
+                  "pm.test('CART-03: cart total matches fixture price', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.totalAmount).to.eql(Number(pm.environment.get('expected_total')));",
                   "});"
@@ -268,7 +268,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "// Sinh một key mới cho mỗi lần chạy toàn bộ luồng; Retry giữ nguyên key này.",
+                  "// Generate a fresh key per flow run; Retry reuses the exact same key.",
                   "pm.environment.set('idempotency_key', pm.variables.replaceIn('{{$guid}}'));"
                 ]
               }
@@ -279,7 +279,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const order = pm.response.json();",
-                  "pm.test('ORD-01: tạo đơn pending đúng số tiền', () => {",
+                  "pm.test('ORD-01: create pending order with expected total', () => {",
                   "  pm.expect(pm.response.code).to.eql(201);",
                   "  pm.expect(order.orderId).to.be.a('string').and.not.empty;",
                   "  pm.expect(order.status).to.eql('PENDING_PAYMENT');",
@@ -327,8 +327,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('ORD-02: retry trả cùng orderId', () => {",
-                  "  pm.expect(pm.response.code).to.eql(201); // Hợp đồng giả định MiniShop.",
+                  "pm.test('ORD-02: retry returns same orderId', () => {",
+                  "  pm.expect(pm.response.code).to.eql(201); // Assumed MiniShop demo contract.",
                   "  pm.expect(body.orderId).to.eql(pm.environment.get('order_id'));",
                   "  pm.expect(body.status).to.eql('PENDING_PAYMENT');",
                   "});"
@@ -356,7 +356,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('ORD-03: đọc lại đơn', () => {",
+                  "pm.test('ORD-03: read order back', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.orderId).to.eql(pm.environment.get('order_id'));",
                   "  pm.expect(body.totalAmount).to.eql(Number(pm.environment.get('expected_total')));",
@@ -385,7 +385,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('INV-01B: stock không giảm lần hai', () => {",
+                  "pm.test('INV-01B: stock is not decremented twice', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.availableQty).to.eql(Number(pm.environment.get('stock_before')) - Number(pm.environment.get('qty')));",
                   "});"
@@ -422,7 +422,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('AUTH-02: admin login trả token', () => {",
+                  "pm.test('AUTH-02: admin login returns token', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.accessToken).to.be.a('string').and.not.empty;",
                   "});",
@@ -451,7 +451,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('ORD-AUDIT-01: chỉ một order cho cart', () => {",
+                  "pm.test('ORD-AUDIT-01: exactly one order for cart', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.total).to.eql(1);",
                   "  pm.expect(body.data[0].orderId).to.eql(pm.environment.get('order_id'));",
@@ -497,7 +497,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('ORD-04: hủy đơn pending', () => pm.expect(pm.response.code).to.eql(200));"
+                  "pm.test('ORD-04: cancel pending order', () => pm.expect(pm.response.code).to.eql(200));"
                 ]
               }
             }
@@ -522,7 +522,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('INV-02: tồn kho phục hồi', () => {",
+                  "pm.test('INV-02: stock restored after cancel', () => {",
                   "  pm.expect(pm.response.code).to.eql(200);",
                   "  pm.expect(body.availableQty).to.eql(Number(pm.environment.get('stock_before')));",
                   "});"
@@ -550,7 +550,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('CAT-PAGE-01: pageSize ngoài biên bị từ chối', () => {",
+                  "pm.test('CAT-PAGE-01: out-of-range pageSize rejected', () => {",
                   "  pm.expect(pm.response.code).to.eql(422);",
                   "  pm.expect(body.code).to.eql('invalid_page_size');",
                   "});"
@@ -590,7 +590,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('CAT-AUTH-01: buyer bị từ chối', () => pm.expect(pm.response.code).to.eql(403));"
+                  "pm.test('CAT-AUTH-01: buyer is rejected', () => pm.expect(pm.response.code).to.eql(403));"
                 ]
               }
             }
@@ -610,7 +610,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "const body = pm.response.json();",
-                  "pm.test('CAT-AUTH-02: sản phẩm không bị tạo', () => {",
+                  "pm.test('CAT-AUTH-02: product was not created', () => {",
                   "  pm.expect(pm.response.code).to.eql(404);",
                   "  pm.expect(body.code).to.eql('not_found');",
                   "});"

@@ -11,7 +11,7 @@ const users = new Map([
   ['other@example.test', { password: 'demo-only-password', id: 'U-102', role: 'buyer' }],
   ['admin@example.test', { password: 'demo-only-password', id: 'U-900', role: 'admin' }]
 ]);
-const products = new Map([['P-RED', { id: 'P-RED', sku: 'SKU-RED', name: 'Áo đỏ', price: 120000 }]]);
+const products = new Map([['P-RED', { id: 'P-RED', sku: 'SKU-RED', name: 'Red Shirt', price: 120000 }]]);
 const inventory = new Map([['SKU-RED', 2]]);
 const tokens = new Map();
 const carts = new Map();
@@ -104,7 +104,7 @@ export async function handleRequest(req, res) {
     paymentLedger.length = 0;
     inventory.clear(); inventory.set('SKU-RED', 2);
     for (const key of products.keys()) if (key !== 'P-RED') products.delete(key);
-    products.get('P-RED').name = 'Áo đỏ'; products.get('P-RED').price = 120000;
+    products.get('P-RED').name = 'Red Shirt'; products.get('P-RED').price = 120000;
     return send(res, 200, { reset: true });
   }
 

@@ -1,15 +1,15 @@
-# 4. Postman: chạy câu chuyện giỏ hàng → đơn hàng
+# 4. Postman: Chaining the Cart → Checkout → Audit Story
 
-![Bản đồ So sánh 4 Công cụ Kiểm thử API và Pipeline GitHub Actions CI](../assets/map-04-postman-newman-playwright-ci-pipeline.svg)
+![4-Tool API Testing Comparison and GitHub Actions CI Pipeline Map](../assets/map-04-postman-newman-playwright-ci-pipeline.svg)
 
-## Tình huống
+## Scenario
 
-QA nhận ticket “khách retry checkout có thể tạo hai đơn”. Thử một request đơn lẻ không đủ: phải login, lấy sản phẩm, tạo giỏ, thêm hàng, xem tổng, tạo đơn, gửi lại, **đếm order bằng admin**, kiểm stock rồi hủy để dọn dữ liệu. [Collection MiniShop](MiniShop.postman_collection.json) chạy được với [demo server](../02-playwright/example-repo/README.md) khi máy cho phép mở localhost.
+QA receives a ticket: *"Retrying checkout may create duplicate orders."* Firing a single isolated request is not enough — you must log in, inspect catalog & stock, create a cart, add items, check the total, create an order, replay the retry, **count orders as admin**, verify inventory, and clean up. The [MiniShop Collection](MiniShop.postman_collection.json) runs end-to-end against the [demo server](../02-playwright/example-repo/README.md).
 
 > [!NOTE]
-> MiniShop là API giả định dùng để thực hành. Collection v2.1 đã được kiểm chứng **17/17 request** theo cả hai cách: chạy không cần HTTP qua [fixture runner](collection-fixture-runner.mjs) (**44 matcher checks PASS**) và chạy qua HTTP thật bằng **Newman 6.2.3** tới `demo-server.mjs` (**17/17 assertions PASS**). Expected result lấy từ [hợp đồng demo](../01-api-testing/README.md), không áp mặc định cho hệ thống ngoài đời nếu spec khác.
+> MiniShop is a simulated educational API. This v2.1 collection is verified **17/17 requests** two ways: directly without HTTP via the [fixture runner](collection-fixture-runner.mjs) (**44 matcher checks PASS**) and over real HTTP with **Newman 6.2.3** against `demo-server.mjs` (**17/17 assertions PASS**). Expected values follow the [demo contract](../01-api-testing/README.md); always adapt to your real spec.
 
-## Cấu trúc collection & Luồng truyền biến
+## Collection Architecture & Variable Chaining
 
 ```mermaid
 flowchart LR
@@ -20,47 +20,47 @@ flowchart LR
     F5 --> F6["06 Negative Cases\n(CAT-PAGE-01, CAT-AUTH-01..02)"]
 ```
 
-Collection có **17 request trong 6 folder**. Mỗi request gắn case ID rõ ràng, expected status và assertion có oracle. Folder đặt theo luồng nghiệp vụ, không chỉ theo HTTP method. Pre-request của `AUTH-01` xóa toàn bộ ID/token cũ trước run; `Idempotency-Key` chỉ sinh **một lần** trước `ORD-01` và được tái sử dụng nguyên vẹn ở `ORD-02`.
+The collection organizes **17 requests across 6 folders** by business workflow rather than raw HTTP verb. `AUTH-01`'s pre-request script clears stale tokens/IDs from prior runs; `Idempotency-Key` is generated **once** before `ORD-01` and reused verbatim in `ORD-02`.
 
-### Danh mục 17 request trong collection
+### Full Inventory of 17 Requests
 
-| Folder | Case ID | Endpoint | Expected | Kiểm chứng / Oracle chính |
+| Folder | Case ID | Endpoint | Expected | Key Oracle / Verification |
 | --- | --- | --- | --- | --- |
-| `01 Auth` | `AUTH-01` | `POST /auth/login` | `200` | Trả `accessToken` hợp lệ, reset biến run cũ trước khi chạy |
-| `02 Catalog` | `CAT-01` | `GET /products?page=1&pageSize=2` | `200` | Đúng contract phân trang (`data`, `page`, `pageSize`) |
-| `02 Catalog` | `INV-01` | `GET /inventory/{{sku}}` | `200` | Lưu `stock_before` và xác nhận đủ hàng (`>= qty`) |
-| `03 Cart` | `CART-01` | `POST /carts` | `201` | Tạo giỏ mới, lưu `cart_id` |
-| `03 Cart` | `CART-02` | `POST /carts/{{cart_id}}/items` | `200` | Thêm `2` áo `SKU-RED` vào giỏ |
-| `03 Cart` | `CART-03` | `GET /carts/{{cart_id}}` | `200` | Đọc lại giỏ, xác nhận tổng tiền `240.000 VND` |
-| `04 Checkout` | `ORD-01` | `POST /orders` | `201` | Sinh `idempotency_key`, kiểm `PENDING_PAYMENT` & `totalAmount`, lưu `order_id` |
-| `04 Checkout` | `ORD-02` | `POST /orders` (retry) | `201` | Gửi lại cùng key & payload, xác nhận trả **cùng `order_id`** |
-| `04 Checkout` | `ORD-03` | `GET /orders/{{order_id}}` | `200` | Đọc lại đơn bằng buyer, xác nhận khớp ID và trạng thái |
-| `04 Checkout` | `INV-01B` | `GET /inventory/{{sku}}` | `200` | Xác nhận stock giảm **đúng 1 lần** (`stock_before - qty`) |
-| `04 Checkout` | `AUTH-02` | `POST /auth/login` (admin) | `200` | Lấy `admin_token` phục vụ bước audit độc lập |
-| `04 Checkout` | `ORD-AUDIT-01` | `GET /qa/orders?cartId={{cart_id}}` | `200` | Oracle độc lập: chứng minh chỉ tồn tại **đúng 1 order** cho cart |
-| `05 Cleanup` | `ORD-04` | `POST /orders/{{order_id}}/cancel` | `200` | Hủy đơn `PENDING_PAYMENT`, trả trạng thái `CANCELLED` |
-| `05 Cleanup` | `INV-02` | `GET /inventory/{{sku}}` | `200` | Xác nhận tồn kho phục hồi đúng bằng `stock_before` |
-| `06 Negative` | `CAT-PAGE-01` | `GET /products?page=1&pageSize=51` | `422` | Vượt biên tối đa `50` bị từ chối với mã `invalid_page_size` |
-| `06 Negative` | `CAT-AUTH-01` | `POST /products` (buyer token) | `403` | Buyer bị chặn tạo sản phẩm (`forbidden`) |
-| `06 Negative` | `CAT-AUTH-02` | `GET /products/P-FORBIDDEN` | `404` | Side-effect oracle: xác nhận sản phẩm không bị tạo ngầm |
+| `01 Auth` | `AUTH-01` | `POST /auth/login` | `200` | Returns valid `accessToken`, clears stale run variables first |
+| `02 Catalog` | `CAT-01` | `GET /products?page=1&pageSize=2` | `200` | Validates pagination contract (`data`, `page`, `pageSize`) |
+| `02 Catalog` | `INV-01` | `GET /inventory/{{sku}}` | `200` | Saves `stock_before` and confirms sufficient stock (`>= qty`) |
+| `03 Cart` | `CART-01` | `POST /carts` | `201` | Creates cart, stores `cart_id` |
+| `03 Cart` | `CART-02` | `POST /carts/{{cart_id}}/items` | `200` | Adds `2` units of `SKU-RED` |
+| `03 Cart` | `CART-03` | `GET /carts/{{cart_id}}` | `200` | Reads cart back, verifies total `240,000 VND` |
+| `04 Checkout` | `ORD-01` | `POST /orders` | `201` | Mints `idempotency_key`, checks `PENDING_PAYMENT` & `totalAmount`, saves `order_id` |
+| `04 Checkout` | `ORD-02` | `POST /orders` (retry) | `201` | Replays identical key & payload, asserts **same `order_id`** |
+| `04 Checkout` | `ORD-03` | `GET /orders/{{order_id}}` | `200` | Reads order back as buyer, confirms ID & total |
+| `04 Checkout` | `INV-01B` | `GET /inventory/{{sku}}` | `200` | Confirms stock decremented **strictly once** (`stock_before - qty`) |
+| `04 Checkout` | `AUTH-02` | `POST /auth/login` (admin) | `200` | Obtains `admin_token` for independent audit |
+| `04 Checkout` | `ORD-AUDIT-01` | `GET /qa/orders?cartId={{cart_id}}` | `200` | Independent oracle: proves strictly **1 order** exists for the cart |
+| `05 Cleanup` | `ORD-04` | `POST /orders/{{order_id}}/cancel` | `200` | Cancels `PENDING_PAYMENT` order |
+| `05 Cleanup` | `INV-02` | `GET /inventory/{{sku}}` | `200` | Confirms stock restored to exact `stock_before` |
+| `06 Negative` | `CAT-PAGE-01` | `GET /products?page=1&pageSize=51` | `422` | Rejects `pageSize > 50` with `invalid_page_size` |
+| `06 Negative` | `CAT-AUTH-01` | `POST /products` (buyer token) | `403` | Blocks buyer from admin write (`forbidden`) |
+| `06 Negative` | `CAT-AUTH-02` | `GET /products/P-FORBIDDEN` | `404` | Side-effect oracle: confirms product was not silently created |
 
-## Setup environment và chạy tay
+## Environment Setup & Manual Execution
 
-1. Import [collection](MiniShop.postman_collection.json) và [environment mẫu](example.postman_environment.json) vào Postman.
-2. Với demo: chạy `npm run demo` trong `02-playwright/example-repo`; environment mẫu đã có URL và credential **giả, công khai**. Với staging thật: đổi `base_url`, `buyer_email/password`, `admin_email/password` trong giá trị local; đặt mật khẩu dạng secret nếu Postman hỗ trợ, không export giá trị thật vào Git. Newman nhận secret qua `--env-var` như [phần 5](../05-newman/README.md). Dùng fake wallet **chưa gửi callback** trong luồng này để order còn pending và có thể hủy.
-3. Chạy collection từ folder 01 đến 06 theo thứ tự; xem `access_token` và `admin_token` chỉ tồn tại trong environment local. Restart demo trước mỗi full run để stock lại bằng 2.
-4. Trong `04 Checkout`, request `ORD-AUDIT-01` dùng admin đọc `/qa/orders?cartId` để chứng minh **một order**; `INV-01B` kiểm stock chỉ giảm một lần. Demo chưa có bảng reservation riêng, nên **một reservation** vẫn là gap. Trên hệ thống thật, thay `/qa/orders` bằng oracle read-only được cấp quyền.
-5. Chạy `05 Cleanup` sau khi đã lưu bằng chứng. Kiểm stock quay về mức trước test; nếu dọn thất bại, ghi lại dữ liệu còn tồn và báo người quản lý môi trường.
+1. Import the [collection](MiniShop.postman_collection.json) and [sample environment](example.postman_environment.json) into Postman.
+2. Against the local demo: start `npm run demo` inside `02-playwright/example-repo`; the sample environment uses public fixture credentials. Against real staging: override `base_url`, `buyer_email/password`, and `admin_email/password` locally as secret variables — never commit live secrets to Git. In CI, inject secrets via Newman's `--env-var` per [Part 5](../05-newman/README.md).
+3. Run folders `01` through `06` in order. Restart the demo server between full runs so stock returns to `2`.
+4. Inside `04 Checkout`, `ORD-AUDIT-01` calls `/qa/orders?cartId` as admin to prove **1 order** and `INV-01B` verifies stock dropped once. On real products, replace `/qa/orders` with an authorized audit/read-only oracle.
+5. Run `05 Cleanup` after capturing evidence and verify stock returns to `stock_before`.
 
-Postman chạy test JavaScript ở **Post-response** và có thể dùng Collection Runner để chạy nhiều request theo thứ tự; request/folder/collection có các tầng script riêng. [Nguồn Postman](https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts).
+Postman runs JavaScript assertions in **Post-response** scripts and executes ordered multi-request flows via Collection Runner. See [Postman test scripts](https://learning.postman.com/docs/tests-and-scripts/write-scripts/test-scripts).
 
-## Một script đáng xem
+## Key Assertion Snippet
 
-Sau Create order, collection không chỉ hỏi “có 201 không”:
+After creating an order, the collection validates contract fields rather than stopping at `201`:
 
 ```javascript
 const order = pm.response.json();
-pm.test('ORD-01 tạo đơn pending đúng số tiền', () => {
+pm.test('ORD-01: create pending order with expected total', () => {
   pm.expect(pm.response.code).to.eql(201);
   pm.expect(order.orderId).to.be.a('string').and.not.empty;
   pm.expect(order.status).to.eql('PENDING_PAYMENT');
@@ -69,19 +69,19 @@ pm.test('ORD-01 tạo đơn pending đúng số tiền', () => {
 pm.environment.set('order_id', order.orderId);
 ```
 
-Script Retry order so `orderId` mới trả về với `order_id` đã lưu. Nếu server trả 201 nhưng một order khác, test đỏ. Việc đọc DB/order list để chứng minh không có bản ghi ẩn vẫn là bước review riêng.
+`ORD-02` compares the retried `orderId` against the saved `order_id`, and `ORD-AUDIT-01` independently verifies total order count equals `1`.
 
-## Nâng cao: collection cho nhiều API mà vẫn bảo trì được
+## Keeping Large Collections Maintainable
 
-- **Tách setup và kiểm chứng:** Auth/Catalog tạo tiền đề; Checkout giữ case nghiệp vụ; Cleanup chỉ chạy sau khi đã lưu evidence.
-- **Biến vừa đủ:** `base_url`, test account, `sku`, `qty`, `expected_total`, ID sinh trong run. Tránh global variable vì có thể va giữa collection.
-- **Một nguồn expected:** giá/tồn kho của môi trường test phải được chốt; không tự lấy response hiện tại làm expected cho chính nó.
-- **Không che lỗi bằng `oneOf([200,201,202])`** khi hợp đồng chỉ định một mã. Nếu spec cho phép nhiều mã, ghi điều kiện của từng mã.
-- **Run theo folder:** smoke ngắn mỗi PR, luồng đầy đủ trước release. Không chạy folder payment/webhook bằng token buyer; đó là ranh giới service khác ở [phần 6](../06-service-to-service/README.md).
-- **Evidence:** lưu thời điểm, build, environment, case ID, assertion fail và request ID; xóa token khỏi report/export.
+- **Separate setup, assertions, and cleanup:** Keep Auth/Catalog preconditions separate from Checkout assertions and Cleanup teardown.
+- **Minimal scoped variables:** Stick to `base_url`, test accounts, `sku`, `qty`, `expected_total`, and run-scoped IDs; avoid global variables that bleed across collections.
+- **Single source of expectations:** Lock fixture prices/stock upfront instead of reading a response and using it as its own expected value.
+- **Avoid hiding failures behind `oneOf([200,201,202])`** when the contract specifies one exact status code.
+- **Run by folder intentionally:** Smoke checks on PRs, full regression pre-release. Keep webhook/wallet integration in its own boundary ([Part 6](../06-service-to-service/README.md)).
+- **Evidence hygiene:** Capture timestamp, build, environment, case ID, failed assertion, and request ID; strip tokens before sharing exports/reports.
 
-Nếu dùng Postman v12 collection v3, kiểm khả năng runner CLI trước khi chọn Newman; [Postman CLI là hướng được Postman khuyến nghị cho collection mới](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli). Phần [Newman](../05-newman/README.md) dùng collection JSON v2.1 của ví dụ này.
+If your team uses Postman v3 collections, check [Postman CLI vs. Newman](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli). [Part 5 (Newman)](../05-newman/README.md) runs this v2.1 JSON collection in CLI and GitHub Actions.
 
 ---
 
-[← Phần 3: API Testing với AI](../03-ai/README.md) · [🏠 Trang chủ](../README.md) · [Phần 5: Newman & CI →](../05-newman/README.md)
+[← Part 3: API Testing with AI](../03-ai/README.md) · [🏠 Home](../README.md) · [Part 5: Newman & CI →](../05-newman/README.md)

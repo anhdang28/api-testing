@@ -1,112 +1,112 @@
-# 1. Kiến thức API Testing: Từ Một Đơn Hàng Bị Tạo Hai Lần
+# 1. API Testing Fundamentals: From One Duplicate Order to Oracle-Driven QA
 
-![Bản đồ Tư duy API Testing Beyond 201 Created và Lộ trình 6 Phần](../assets/map-01-api-testing-roadmap-and-oracle-mindset.svg)
+![API Testing Beyond 201 Created Mindset and 6-Part Roadmap](../assets/map-01-api-testing-roadmap-and-oracle-mindset.svg)
 
-> **Điều hướng nhanh trong phần 1:** [1.1 API & 20 Endpoint](#11-api-là-gì-có-những-loại-nào) · [1.2 Bộ case QA cần cân nhắc](#12-bộ-case-qa-phải-cân-nhắc-khi-thiết-kế-test-api) · [Casebook chi tiết](casebook.md) · [12 tình huống nâng cao](advanced-scenarios.md) · [Template](templates.md) · [Chọn công cụ](tools.md)
+> **Quick navigation in Part 1:** [1.1 What Is an API & 20 Endpoints](#11-what-is-an-api-and-what-types-exist) · [1.2 Test Categories QA Must Consider](#12-test-categories-qa-must-consider-when-designing-api-tests) · [Detailed Casebook](casebook.md) · [12 Advanced Scenarios](advanced-scenarios.md) · [Templates](templates.md) · [Tool Selection](tools.md)
 
-## Câu chuyện mở đầu
+## Opening Story
 
-09:00, khách U-101 thêm hai áo `SKU-RED` vào giỏ. 09:02, họ bấm thanh toán; trình duyệt báo timeout. Họ bấm lại và nhìn thấy hai mã đơn. Người làm QA không thể kết luận chỉ bằng ảnh màn hình: phải lần theo request tạo đơn, khóa chống gửi lặp, tồn kho, giao dịch ví, callback và trạng thái cuối.
+At 09:00, buyer `U-101` adds two `SKU-RED` shirts to their cart. At 09:02, they click Checkout; the browser reports a timeout. They click again and end up with two order IDs. A QA engineer cannot stop at a UI screenshot: you must trace the order-creation request, the idempotency key, inventory reservation, wallet intent, webhook callback, and final persisted state.
 
-Đó là lý do phần này bắt đầu bằng **một luồng bán hàng**, rồi mới gọi tên các khái niệm và kỹ thuật test. Toàn bộ dữ liệu sau đây là **hợp đồng giả định cho MiniShop**, không mô tả hệ thống có thật.
+That is why this section starts with **one concrete e-commerce flow** before naming testing concepts and techniques. Everything below is a **simulated contract for MiniShop**, not a real production system.
 
-## 1.1. API là gì, có những loại nào?
+## 1.1. What Is an API and What Types Exist?
 
-Trong câu chuyện trên, website là **client**, MiniShop là **server**. Client gửi request như `POST /orders`; server trả response gồm status, headers và body. API là giao diện quy định client được gọi thao tác nào, truyền dữ liệu gì và nhận kết quả nào. Một `201 Created` chỉ xác nhận phản hồi của request; QA còn cần kiểm tra đơn có đúng số tiền, chỉ tồn tại một lần, tồn kho và thanh toán có nhất quán không.
+In this story, the web storefront is the **client** and MiniShop is the **server**. The client sends a request such as `POST /orders`; the server responds with a status code, headers, and body. An API is the contract defining which operations clients can invoke, what payloads they send, and what outcomes they receive. A `201 Created` status only confirms the HTTP response — QA still must verify the total amount, that strictly one order exists, and that inventory and payment records agree.
 
-| Góc phân loại | Ví dụ MiniShop | Điều QA cần hiểu |
+| Classification Lens | MiniShop Example | What QA Needs to Watch |
 | --- | --- | --- |
-| Theo người dùng | API website/app gọi MiniShop | Quyền của buyer/admin, dữ liệu của đúng người |
-| Theo ranh giới service | MiniShop gọi ví ABC | Hai bên có hợp đồng request/response, timeout và retry riêng |
-| Theo chiều gọi | MiniShop **expose** webhook để ví ABC gọi vào | Xác thực nguồn gửi, chống callback lặp, trả lời nhanh |
-| Theo tương tác | Đồng bộ: `GET /products`; bất đồng bộ: tạo thanh toán rồi nhận callback | Không lấy `202 Accepted` làm bằng chứng đã thanh toán |
-| Theo mục đích test | Functional, contract, security, performance, reliability | Mỗi loại trả lời một câu hỏi khác nhau; không thay thế nhau |
+| By caller | Storefront web/app calling MiniShop | Buyer/admin authorization, strict user data isolation |
+| By service boundary | MiniShop calling Wallet ABC | Separate request/response contract, timeout, and retry rules |
+| By call direction | MiniShop **exposes** a webhook for Wallet ABC | Sender authentication, replay/duplicate protection, fast durable ack |
+| By interaction style | Sync: `GET /products`; Async: create intent → receive webhook | Never treat `202 Accepted` or `PENDING` as payment completion |
+| By test objective | Functional, contract, security, performance, reliability | Each answers a different risk question; none replaces the others |
 
-### Hợp đồng giả định dùng xuyên suốt repo
+### Simulated Contract Used Across This Repository
 
-- Buyer `U-101`, buyer khác `U-102`, admin `U-900`.
-- `SKU-RED` có giá **120.000 VND**, tồn kho ban đầu **2** trong môi trường test cô lập; không có phí vận chuyển/khuyến mãi trong ví dụ. Giỏ 2 sản phẩm có tổng **240.000 VND**.
-- `POST /orders` nhận `cartId` và `Idempotency-Key`. Cùng key + cùng payload trả cùng `orderId` và không giữ tồn kho lần hai; cùng key + payload khác trả `409`.
-- Đơn mới có trạng thái `PENDING_PAYMENT`. Chỉ callback ví đã xác thực với kết quả thành công mới chuyển đơn sang `PAID`; thất bại/hết hạn dẫn tới `PAYMENT_FAILED` hoặc hủy theo quy tắc đã chốt.
-- `GET /products` hỗ trợ `page`, `pageSize` tối đa 50; thứ tự mặc định theo `id` tăng dần. `POST /products/{id}/images` nhận JPEG/PNG tối đa 5 MiB.
-- Các mã lỗi và giới hạn trên là **quyết định của ví dụ**, không phải quy tắc chung của mọi API.
-- Bộ test checkout bằng Playwright/Postman dùng **fake wallet tạm giữ callback** để order còn `PENDING_PAYMENT` cho bước kiểm và hủy. Test callback thật được tách sang phần service-to-service.
+- Buyer `U-101`, second buyer `U-102`, admin `U-900`.
+- `SKU-RED` costs **120,000 VND** with initial stock **2** in an isolated test environment; shipping and promos are excluded for clarity. A cart of 2 shirts totals **240,000 VND**.
+- `POST /orders` requires `cartId` and `Idempotency-Key`. Same key + same payload returns the same `orderId` without deducting stock twice; same key + different payload returns `409`.
+- New orders start in `PENDING_PAYMENT`. Only an authenticated wallet callback reporting success transitions an order to `PAID`; failure/expiry leads to `PAYMENT_FAILED` or cancellation per agreed rules.
+- `GET /products` supports `page` and `pageSize` up to 50, ordered by ascending `id`. `POST /products/{id}/images` accepts JPEG/PNG up to 5 MiB.
+- These error codes and limits are **simulated demo decisions**, not universal rules for every API.
+- Playwright/Postman checkout suites use a **demo fixture that holds callbacks** so orders remain `PENDING_PAYMENT` for inspection and cleanup. Inbound callbacks and outbound wallet faults are covered in the Service-to-Service section.
 
-### 20 endpoint trong luồng MiniShop ↔ ví ABC
+### 20 Endpoints Across the MiniShop ↔ Wallet ABC Flow
 
-| # | Endpoint | Vai trò trong câu chuyện | Người gọi |
+| # | Endpoint | Role in the Flow | Caller |
 | --- | --- | --- | --- |
-| 1 | `POST /auth/login` | Lấy access token | Website → MiniShop |
-| 2 | `POST /auth/refresh` | Đổi access token khi hết hạn | Website → MiniShop |
-| 3 | `POST /auth/logout` | Thu hồi phiên/token theo hợp đồng | Website → MiniShop |
-| 4 | `GET /products` | Danh sách, lọc, phân trang, cache | Website → MiniShop |
-| 5 | `GET /products/{id}` | Chi tiết sản phẩm | Website → MiniShop |
-| 6 | `POST /products` | Tạo sản phẩm | Admin → MiniShop |
-| 7 | `PATCH /products/{id}` | Sửa giá/thông tin | Admin → MiniShop |
-| 8 | `POST /products/{id}/images` | Upload ảnh sản phẩm | Admin → MiniShop |
-| 9 | `GET /inventory/{sku}` | Xem tồn kho khả dụng | Website/admin → MiniShop |
-| 10 | `POST /inventory/reservations` | Giữ hàng cho đơn | Order service → Inventory service |
-| 11 | `DELETE /inventory/reservations/{id}` | Giải phóng hàng khi hủy/thất bại | Order service → Inventory service |
-| 12 | `POST /carts` | Tạo giỏ | Buyer → MiniShop |
-| 13 | `POST /carts/{id}/items` | Thêm sản phẩm vào giỏ | Buyer → MiniShop |
-| 14 | `GET /carts/{id}` | Đọc giỏ và tổng tiền | Buyer → MiniShop |
-| 15 | `DELETE /carts/{id}/items/{sku}` | Bỏ một sản phẩm khỏi giỏ | Buyer → MiniShop |
-| 16 | `POST /orders` | Chốt giỏ, tạo đơn, chống retry trùng | Buyer → MiniShop |
-| 17 | `GET /orders/{id}` | Đọc trạng thái đơn | Buyer/admin → MiniShop |
-| 18 | `POST /orders/{id}/cancel` | Hủy đơn trước khi thanh toán hoàn tất | Buyer → MiniShop |
-| 19 | `POST /payments/intents` | MiniShop yêu cầu ví tạo giao dịch | MiniShop → Ví ABC |
-| 20 | `POST /webhooks/wallet-abc` | Ví báo kết quả thanh toán | Ví ABC → MiniShop |
+| 1 | `POST /auth/login` | Issue access/refresh tokens | Storefront → MiniShop |
+| 2 | `POST /auth/refresh` | Rotate expired access token | Storefront → MiniShop |
+| 3 | `POST /auth/logout` | Revoke active session/token | Storefront → MiniShop |
+| 4 | `GET /products` | Catalog list, filter, paging, cache | Storefront → MiniShop |
+| 5 | `GET /products/{id}` | Product detail | Storefront → MiniShop |
+| 6 | `POST /products` | Create product | Admin → MiniShop |
+| 7 | `PATCH /products/{id}` | Update price/metadata | Admin → MiniShop |
+| 8 | `POST /products/{id}/images` | Upload product image | Admin → MiniShop |
+| 9 | `GET /inventory/{sku}` | Read available stock | Storefront/Admin → MiniShop |
+| 10 | `POST /inventory/reservations` | Reserve stock for an order | Order Service → Inventory Service |
+| 11 | `DELETE /inventory/reservations/{id}` | Release stock on cancel/failure | Order Service → Inventory Service |
+| 12 | `POST /carts` | Create shopping cart | Buyer → MiniShop |
+| 13 | `POST /carts/{id}/items` | Add SKU to cart | Buyer → MiniShop |
+| 14 | `GET /carts/{id}` | Read cart and computed total | Buyer → MiniShop |
+| 15 | `DELETE /carts/{id}/items/{sku}` | Remove SKU from cart | Buyer → MiniShop |
+| 16 | `POST /orders` | Checkout cart, create order, guard retries | Buyer → MiniShop |
+| 17 | `GET /orders/{id}` | Read order status | Buyer/Admin → MiniShop |
+| 18 | `POST /orders/{id}/cancel` | Cancel unpaid order | Buyer → MiniShop |
+| 19 | `POST /payments/intents` | Request wallet payment intent | MiniShop → Wallet ABC |
+| 20 | `POST /webhooks/wallet-abc` | Deliver payment result callback | Wallet ABC → MiniShop |
 
-API #19 và #20 thuộc **hai hệ thống khác nhau** dù được liệt kê trong cùng luồng. Phần [service-to-service](../06-service-to-service/README.md) giải thích ranh giới này. Endpoint nội bộ #10–11 không nhất thiết public; quyền truy cập của chúng phải được xác định theo kiến trúc thật.
+Endpoints #19 and #20 belong to **two different systems** even though they participate in one business flow. [Part 6 (Service-to-Service)](../06-service-to-service/README.md) breaks down that boundary. Internal endpoints #10–11 are not necessarily public; their access rules must match real service architecture.
 
-## 1.2. Bộ case QA phải cân nhắc khi thiết kế test API
+## 1.2. Test Categories QA Must Consider When Designing API Tests
 
-Một QA không chạy mọi mục dưới đây cho mọi endpoint. Họ chọn theo **hợp đồng, rủi ro và loại API**, rồi ghi lý do mục nào không áp dụng. Ví dụ `GET /products` không có transaction rollback; `POST /orders` lại rất cần kiểm tra retry, concurrency và dữ liệu liên service.
+A QA engineer never runs every category mechanically on every endpoint. You filter by **contract, risk, and API type**, documenting why irrelevant items are excluded. `GET /products` has no transaction rollback; `POST /orders` critically needs idempotency, concurrency, and cross-service reconciliation checks.
 
-Để đi từ danh sách chủ đề đến **test có bước, dữ liệu, expected và oracle**, xem [casebook MiniShop](casebook.md) và [12 tình huống nâng cao](advanced-scenarios.md). Casebook có bảng quyết định idempotency, biên `quantity`/`pageSize`, phân quyền, state transition và case hoàn chỉnh; các tình huống nâng cao đi sâu vào token, cache, rate limit, upload, transaction, timeout ví, concurrency, contract và CI. Mỗi bài đánh dấu rõ phần chạy được với demo và phần cần hợp đồng/môi trường thật.
+To turn topics into **concrete tests with steps, data, expected results, and oracles**, read the [MiniShop Casebook](casebook.md) and [12 Advanced Scenarios](advanced-scenarios.md). Each clearly labels what runs on the local demo versus what requires a real contract/environment.
 
-| Nhóm | Case MiniShop cần thiết kế | Bằng chứng/điều kiện để kết luận |
+| Category | MiniShop Test Focus | Evidence Required for a Valid Verdict |
 | --- | --- | --- |
-| Request hợp lệ | Buyer tạo giỏ, thêm `SKU-RED` số lượng 2 | Method, path, headers, body đúng; response và giỏ đọc lại khớp |
-| Input data | Thiếu `sku`, `quantity` là chuỗi/null, field lạ, JSON lỗi | Mã lỗi và field lỗi theo spec; không có side effect |
-| Giá trị biên | Số lượng 0/1/2/3 khi tồn kho 2; ảnh đúng 5 MiB và lớn hơn 5 MiB | Biên được lấy từ quy tắc đã xác nhận; không dùng số tùy ý |
-| Tài nguyên không tồn tại | `GET /products/{id}` với ID chưa có; hủy đơn không có | 404 hoặc mã đã thỏa thuận; không lộ dữ liệu khác |
-| Xác thực token | Không token, sai token, hết hạn, token bị thu hồi, refresh token dùng lại | 401/luồng refresh đúng hợp đồng; token không lộ trong log |
-| Phân quyền chức năng | Buyer gọi `POST /products` | Từ chối và sản phẩm không được tạo |
-| Phân quyền theo đối tượng | U-102 đọc/hủy đơn của U-101 | Bị từ chối theo chính sách 403 hoặc 404; không rò rỉ trạng thái/giá |
-| Bảo mật theo property | Buyer sửa giá hoặc `status: PAID` trong body tạo đơn | Field nhạy cảm bị bỏ qua hoặc từ chối; giá tính từ server |
-| Response/contract | `POST /orders` trả `orderId`, `status`, tổng tiền đúng kiểu; error có mã ổn định | Kiểm schema **và** giá trị nghiệp vụ, không chỉ status |
-| Danh sách & paging | Trang 1/2, rỗng, cuối danh sách, `pageSize=0/50/51`, filter kết hợp | Không trùng/thiếu item giữa trang; thứ tự ổn định |
-| Cache | Giá sản phẩm đổi nhưng `GET /products` còn cache | TTL/invalidation theo hợp đồng; không cache dữ liệu riêng tư sai người |
-| Bất đồng bộ | Tạo payment intent trả pending; callback đến sau | Không đánh dấu PAID trước sự kiện thành công đã xác thực |
-| Timeout & phục hồi | MiniShop timeout khi gọi ví; ví xử lý xong rồi mới trả | Truy vấn trạng thái/đối soát trước retry; không thu tiền hai lần |
-| Gửi lại/idempotency | `POST /orders` cùng key/payload 2 lần; cùng key payload khác | Một order/một reservation; trường hợp khác payload trả 409 theo demo |
-| Concurrency | Hai buyer cùng mua 2 chiếc khi tồn kho chỉ 2 | Tổng số lượng giữ/bán không vượt 2; kết quả cuối nhất quán |
-| Transaction & rollback | Tạo order thành công nhưng giữ hàng thất bại; thanh toán thất bại | Không có đơn “PAID” thiếu hàng; hoàn tác hoặc bù trừ có bằng chứng |
-| Tính nhất quán dữ liệu | So sánh giỏ, đơn, reservation, payment record | Cùng `orderId`, số tiền, tiền tệ; không có bản ghi mồ côi |
-| Rate limiting | Gọi login/checkout vượt ngưỡng demo đã cấu hình | 429, header/thời gian retry nếu có trong hợp đồng; không khóa nhầm user khác |
-| Hiệu năng | `GET /products` và checkout tại tải mục tiêu | p95/p99 và tỉ lệ lỗi theo SLO **đã thỏa thuận**; không đặt ngưỡng 200 ms tùy ý |
-| File/image upload | JPEG/PNG đúng loại, sai MIME, file hỏng, quá 5 MiB, tên nguy hiểm | File thực được lưu/đọc được; không chỉ tin extension hoặc Content-Type client gửi |
-| Đối soát nhiều API | Đơn `PAID` nhưng ví báo failed; webhook lặp/đến sai thứ tự | Ledger/order/payment nhất quán; cảnh báo và cách xử lý sai lệch |
-| Dọn dữ liệu sau test | Hủy đơn pending, giải phóng reservation, xóa ảnh/sản phẩm test | So sánh trước/sau; không dọn trước khi thu đủ evidence |
-| CI/CD regression | PR đổi logic khuyến mãi/checkout | Smoke/contract/critical flow chạy lặp, fail có log tái hiện được |
+| Valid request | Buyer creates cart, adds 2× `SKU-RED` | Method, path, headers, body valid; response and read-back match |
+| Input validation | Missing `sku`, string/null `quantity`, unknown fields, broken JSON | Spec-defined error code/field; zero side effects |
+| Boundary values | Quantity `0/1/2/3` with stock `2`; image `5 MiB` vs `5 MiB + 1` | Boundaries derived from confirmed rules, never arbitrary guesses |
+| Missing resource | `GET /products/{id}` with unknown ID; cancel non-existent order | `404` or contracted code; no leak of other records |
+| Authentication | Missing, invalid, expired, revoked tokens; reused refresh token | `401` / rotation per contract; tokens redacted from logs |
+| Function-level auth (RBAC) | Buyer calls `POST /products` | `403` and read-back confirms product was not created |
+| Object-level auth (BOLA) | `U-102` reads or cancels `U-101`'s order | `403` or `404` per policy; zero state/price leakage |
+| Property-level security | Buyer injects `totalAmount: 1` or `status: PAID` on checkout | Sensitive fields ignored or rejected; server computes price |
+| Response / contract | `POST /orders` returns typed `orderId`, `status`, `totalAmount`; stable error codes | Validate schema **and** business values, not just HTTP status |
+| Lists & pagination | Page 1/2, empty, tail, `pageSize=0/50/51`, combined filters | Zero duplicates/gaps across pages; stable ordering |
+| Caching | Admin updates price while `GET /products` serves cached data | TTL/invalidation matches contract; zero cross-user private cache leaks |
+| Asynchronous flow | Payment intent starts `PENDING`; webhook arrives later | Never mark `PAID` before a verified success event |
+| Timeout & recovery | MiniShop times out calling Wallet ABC after wallet commits | Query status / reconcile before retrying; zero double-charges |
+| Retry / idempotency | `POST /orders` & `POST /payments/intents` sequential and concurrent `Promise.all` retries; key reuse with different payload | Strictly 1 order/intent; `409` on payload mismatch or in-flight duplicate |
+| Concurrency | Two buyers racing for the last 2 units | Total reserved/sold never exceeds 2; terminal state stays consistent |
+| Transaction & rollback | Order saved but inventory reserve fails; payment fails | Zero `PAID` orders without stock; proven rollback or compensation |
+| Data consistency | Cross-check cart, order, reservation, payment ledger | Matching `orderId`, amount, currency; zero orphan rows |
+| Rate limiting | Burst login/checkout above configured threshold | `429` + `Retry-After` per contract; never blocks unrelated users |
+| Performance | `GET /products` and checkout under target load | `p95`/`p99` and error rate against **agreed SLOs**, never arbitrary `200ms` |
+| File / image upload | Valid JPEG/PNG, spoofed MIME, corrupt bytes, > 5 MiB, traversal name | Verify real magic bytes/decode and safe read-back; never trust headers alone |
+| Multi-API reconciliation | Order `PAID` vs wallet failed; duplicate/out-of-order webhooks | Order/ledger/wallet agree; mismatch raises reconciliation alert |
+| Post-test cleanup | Cancel pending orders, release stock, remove test fixtures | Compare before/after state; never clean up before capturing evidence |
+| CI/CD regression | PR modifies checkout or pricing logic | Repeatable smoke/contract/critical suites with reproducible failure logs |
 
-**Ví dụ case cụ thể — ORD-IDEM-01:** Tạo giỏ 2 áo, gửi `POST /orders` với key `run-001`, nhận `201` rồi gửi lại **cùng payload và key**. Expected theo hợp đồng đầy đủ: hai response cùng `orderId`, một order, một reservation, tổng tiền 240.000 VND, không có hai giao dịch ví. Playwright/Postman demo hiện chứng minh **một order và stock giảm một lần**; demo chưa có reservation/payment intent để chứng minh hai mục còn lại. Biến thể khó hơn là **server đã tạo đơn nhưng response đầu bị mất**: dùng fault injection ở proxy hoặc test harness, rồi retry cùng key; đối chiếu `orderId` trả ở lần hai với dữ liệu server qua cart/key/correlation ID. Không được giả vờ một request hoàn tất bình thường đã kiểm kịch bản timeout. Cả hai biến thể cần dữ liệu test cô lập và kiểm tra trạng thái server, vì hai response giống nhau chưa chứng minh chỉ có một đơn.
+**Concrete Example — `ORD-IDEM-01`:** Create a cart with 2 shirts, send `POST /orders` with `Idempotency-Key: run-001`, receive `201`, then replay the **exact same payload and key**. Full-contract expectation: both responses return the same `orderId`, strictly 1 order, 1 reservation, total 240,000 VND, and zero duplicate wallet charges. The Playwright/Postman demo proves **1 order and single stock deduction** (including concurrent `Promise.all` in `ORD-IDEM-RACE-01`). The harder variant — **server commits before the first response is lost** — is proven via the Wallet ABC `timeout_after_commit` fault mock (`FI-01`) and `in_flight_delay` concurrent lock (`FI-07`) in [Part 6](../06-service-to-service/README.md).
 
-Từ case này rút ra ba kỹ thuật: **phân vùng tương đương** (key mới/cũ, payload giống/khác), **bảng quyết định** (key × payload × kết quả request trước) và **chuyển trạng thái** (`PENDING_PAYMENT` → `PAID`/`FAILED`). Đây là cách dùng kỹ thuật thiết kế test theo [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf), không phải công thức phải áp cho mọi endpoint. `POST` có thể dùng idempotency key theo hợp đồng ứng dụng; tính idempotent của method theo [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html) là khái niệm khác.
+This single case draws on three test design techniques: **equivalence partitioning** (new vs. existing key, identical vs. modified payload), **decision tables** (key × payload × prior request state), and **state transitions** (`PENDING_PAYMENT` → `PAID`/`FAILED`), following [ISTQB CTFL](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf). Note that application-level idempotency keys on `POST` are distinct from HTTP method idempotency defined in [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html).
 
-## 1.3. Template và quy trình theo quy mô team
+## 1.3. Templates and Process Scaling by Team Size
 
-Xem [template có ví dụ MiniShop](templates.md): manual test case, automation case, bug report, báo cáo chạy và báo cáo phát hành. Một QA solo có thể giữ case ngắn ngay trong ticket; team nhiều QA cần ID, owner, review và traceability chung; tổ chức nhiều service cần contract, môi trường và báo cáo rủi ro liên team. Mức tài liệu tăng theo nhu cầu phối hợp và rủi ro, không theo số trang.
+See [Templates with MiniShop Examples](templates.md) covering manual cases, automation specs, bug reports, run reports, and release reports. A solo QA can keep lightweight matrices inside tickets; multi-QA teams need shared IDs, peer review, and traceability; multi-service organizations need versioned contracts and cross-team risk sign-off. Documentation scales with coordination risk, never page count.
 
-## 1.4. Chọn công cụ
+## 1.4. Tool Selection
 
-Xem [bảng chọn công cụ](tools.md). Với MiniShop, Postman giúp khám phá luồng và trao đổi với dev; Playwright phù hợp regression API có code trong CI; Newman chạy collection v2.1 đã export; Pact phù hợp khi hai team giữ contract riêng; k6 dùng cho tải theo mục tiêu hiệu năng. Công cụ được chọn theo ngôn ngữ team, khả năng bảo trì, độ ổn định môi trường và mục tiêu test.
+See the [Tool Selection Guide](tools.md). For MiniShop, Postman accelerates exploration and dev pairing; Playwright fits code-reviewed API regression in CI; Newman executes exported v2.1 collections; Pact/OpenAPI diffs guard cross-team boundaries; k6 validates load against SLOs. Pick tools by team stack, maintainability, environment isolation, and testing goal.
 
-## Nguồn chính
+## Primary References
 
 [RFC 9110 — HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) · [ISTQB CTFL v4.0.1](https://istqb.org/wp-content/uploads/2024/11/ISTQB_CTFL_Syllabus_v4.0.1.pdf) · [OpenAPI Specification](https://spec.openapis.org/oas/latest.html) · [OWASP API Security Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/).
 
 ---
 
-[🏠 Trang chủ](../README.md) · [Đọc tiếp: Casebook MiniShop →](casebook.md) · [Phần 2: Playwright API Automation →](../02-playwright/README.md)
+[🏠 Home](../README.md) · [Next: MiniShop Casebook →](casebook.md) · [Part 2: Playwright API Automation →](../02-playwright/README.md)

@@ -1,29 +1,29 @@
-# 5. Newman: regression API trong terminal và CI
+# 5. Newman: API Regression in the Terminal and CI
 
-## Câu chuyện
+## Scenario
 
-PR sửa phần giảm tồn kho. QA đã có [collection 17 request](../04-postman/README.md): tạo đơn, retry, admin đếm order, kiểm stock, cleanup và case âm. Newman cho phép chạy lại đúng collection JSON v2.1 trên CI, giữ exit code và report theo từng request. Nó không tự tạo oracle: assertion tốt hay kém vẫn do QA thiết kế. [Newman docs](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman).
+A PR changes inventory deduction logic. QA already maintains a [17-request Postman collection](../04-postman/README.md): order creation, retry, admin audit count, stock verification, cleanup, and negative cases. Newman executes that exact JSON v2.1 collection in CI with reliable exit codes and per-request reporting. Newman does not invent oracles for you — assertion quality still depends on QA design. See [Newman docs](https://learning.postman.com/docs/collections/using-newman-cli/installing-running-newman).
 
-## Chạy với MiniShop demo
+## Running Against the MiniShop Demo
 
-Từ gốc repo, trong hai terminal:
+From the repository root, open two terminals:
 
 ```bash
-# Terminal 1: fixture công khai, state reset khi restart
+# Terminal 1: public educational fixture, state resets on restart
 cd 02-playwright/example-repo
 npm run demo
 ```
 
 ```bash
-# Terminal 2: từ gốc api-testing
+# Terminal 2: from the api-testing root
 npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
   -e 04-postman/example.postman_environment.json \
   --bail --reporters cli
 ```
 
-Demo environment có credential **giả**, URL `127.0.0.1:3000` và stock ban đầu `2`. Restart server trước lần chạy kế tiếp; không export environment đã có access token vào Git.
+The demo environment contains **public fixture-only** credentials, `127.0.0.1:3000`, and starting stock `2`. Restart the server between full runs, and never commit exported environments containing live tokens.
 
-**Kết quả chạy thực tế trên local demo (`newman@6.2.3`):**
+**Verified local demo output (`newman@6.2.3`):**
 
 ```text
 ┌─────────────────────────┬─────────────────┬─────────────────┐
@@ -37,16 +37,17 @@ Demo environment có credential **giả**, URL `127.0.0.1:3000` và stock ban đ
 └─────────────────────────┴─────────────────┴─────────────────┘
 ```
 
-[Workflow CI trong repo](../.github/workflows/api-demo.yml) chạy tự động 5 lớp kiểm tra trên mỗi `push` / `pull_request`:
-1. `npm ci --ignore-scripts` (khóa version theo `package-lock.json`)
-2. Node contract fixture smoke (`5/5` tests không cần HTTP)
-3. Postman collection fixture check (`17/17` requests, `44` checks)
-4. TypeScript strict typecheck (`tsc --noEmit`) + Playwright API regression (`14/14` HTTP tests)
-5. Khởi chạy `demo-server.mjs`, chờ `/health` sẵn sàng, rồi chạy Newman CLI (`17/17` HTTP requests với `--bail`) và tự dọn process qua `trap EXIT`.
+The [GitHub Actions CI workflow](../.github/workflows/api-demo.yml) executes 6 automated gates on every `push` / `pull_request`:
+1. Repository validator (`scripts/validate-repo.mjs`: links, Mermaid, SVG hygiene, JSON & sanitization)
+2. Pinned dependency install (`npm ci --ignore-scripts`) + Node contract fixture smoke (`5/5` tests, no HTTP)
+3. Service-to-Service OpenAPI Contract Diff & Wallet Fault Injection Lab (`10/10` tests)
+4. Postman collection fixture check (`17/17` requests, `44` matcher checks)
+5. TypeScript strict typecheck (`tsc --noEmit`) + Playwright API regression (`15/15` HTTP tests)
+6. Launch `demo-server.mjs`, poll `/health`, run Newman CLI (`17/17` HTTP requests with `--bail`), and cleanly stop the server via `trap EXIT`.
 
-## Chạy trên staging của sản phẩm thật
+## Running Against a Real Staging Environment
 
-Collection dùng thêm admin credential cho oracle `/qa/orders`; thay endpoint này bằng API audit/read-only query được phép của sản phẩm thật trước khi chạy. Tài khoản buyer/admin và fixture phải riêng cho QA. Ví dụ lệnh với biến CI:
+The collection uses an admin account for `/qa/orders`; swap that request for your system's authorized audit or read-only oracle before targeting staging. Keep QA accounts and test SKUs isolated. Example CI command:
 
 ```bash
 mkdir -p newman-out
@@ -62,24 +63,24 @@ npx --yes newman@6.2.3 run 04-postman/MiniShop.postman_collection.json \
   --reporter-json-export newman-out/checkout.json
 ```
 
-Secret phải do CI secret store cấp. Raw JSON report có thể chứa token, password, request/response và dữ liệu khách; `newman-out/` đã được gitignore. Chỉ giữ hoặc chia sẻ artifact sau khi mask theo chính sách team. [Tham số Newman](https://learning.postman.com/docs/collections/using-newman-cli/newman-options).
+Pull all secrets from the CI secret store. Raw JSON reports can capture tokens, passwords, and payloads; `newman-out/` is gitignored. Redact artifacts before sharing. See [Newman CLI options](https://learning.postman.com/docs/collections/using-newman-cli/newman-options).
 
-## Hiểu đúng `--bail`, exit code và cleanup
+## Understanding `--bail`, Exit Codes, and Cleanup
 
-| Tín hiệu | QA làm gì |
+| Signal | QA Action |
 | --- | --- |
-| Exit code `0` | Các assertion đã chạy không fail; kiểm số request thực thi và phạm vi trước khi kết luận. |
-| Exit code khác `0` | Xác định lỗi setup/network, assertion sai expected, hay bug sản phẩm; đọc request fail đầu. |
-| `--bail` dừng sau khi tạo order | Cleanup có thể chưa chạy. Tra order theo cart/key/request ID, dọn sandbox và ghi evidence. |
-| `ORD-AUDIT-01` fail | So `orderId`, order count và stock; không sửa assertion thành `>=1` để pipeline xanh. |
-| `INV-02` fail | Kiểm hủy order pending và môi trường có test khác can thiệp hay không. |
+| Exit code `0` | Executed assertions passed; still verify total requests executed and scope before signing off. |
+| Non-zero exit code | Classify as setup/network error, stale assertion, or real product bug; start at the first failing request. |
+| `--bail` stops after order creation | Cleanup folder was skipped. Look up the order by cart/key/request ID, clean up sandbox state, and record evidence. |
+| `ORD-AUDIT-01` fails | Inspect `orderId`, audit count, and stock; never weaken assertions to `>= 1` just to turn CI green. |
+| `INV-02` fails | Check order cancellation logic and whether another concurrent run mutated shared stock. |
 
-`--folder "04 Checkout"` **không độc lập**: nó cần token, cart ID, stock từ các folder trước. Muốn smoke ngắn, tạo một flow riêng có setup và cleanup đầy đủ. Không chạy nhiều iteration song song trên demo dùng stock chung. Nếu bỏ `--bail`, lỗi ở đầu có thể làm hàng loạt request sau đỏ do thiếu state; triage lỗi gốc trước.
+`--folder "04 Checkout"` is **not standalone**: it depends on tokens, `cart_id`, and `stock_before` from earlier folders. For fast PR smoke runs, create a self-contained folder with its own setup and cleanup. Never run parallel iterations against shared stock fixtures.
 
-## Khi nào dùng Newman, khi nào chuyển công cụ?
+## When to Keep Newman vs. Switch Tools
 
-Newman hợp với collection **v2.1** đã được team duy trì. [Postman nói collection v3 của phiên bản hiện hành cần Postman CLI](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli); kiểm format export trước khi chọn runner. Nếu suite có fixture phức tạp, type checking, song song và review diff thường xuyên, Playwright/pytest/REST Assured có thể dễ bảo trì hơn. Performance test dùng công cụ tải riêng; một Newman run thành công không chứng minh SLO.
+Newman shines for established **v2.1** Postman collections. [Postman recommends Postman CLI for v3 collections](https://learning.postman.com/docs/reference/newman-cli/migrate-to-postman-cli), so verify your export format first. When suites grow into complex fixtures, strict typing, parallel execution, and frequent PR code reviews, Playwright / pytest / REST Assured are easier to maintain. For load and SLO verification, use dedicated performance tools like k6; a green Newman run never proves throughput capacity.
 
 ---
 
-[← Phần 4: Postman](../04-postman/README.md) · [🏠 Trang chủ](../README.md) · [Phần 6: Hai Service Giao Tiếp →](../06-service-to-service/README.md)
+[← Part 4: Postman](../04-postman/README.md) · [🏠 Home](../README.md) · [Part 6: Service-to-Service Integration →](../06-service-to-service/README.md)

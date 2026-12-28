@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-  workers: 1, // Ví dụ dùng stock chung; môi trường thật nên cấp dữ liệu riêng cho từng worker.
+  workers: 1, // Demo shares in-memory stock; real environments should isolate data per worker.
   retries: 0,
   reporter: 'list',
   webServer: process.env.USE_DEMO_SERVER === '1' ? {

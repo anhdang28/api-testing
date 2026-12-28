@@ -4,7 +4,7 @@ import { cartWithItem, login, resetDemo } from './support';
 
 test.beforeEach(async ({ request }) => { await resetDemo(request); });
 
-test('PAY-WEBHOOK-03: sai chữ ký bị chặn; callback lặp chỉ ghi ledger một lần', async ({ request }) => {
+test('PAY-WEBHOOK-03: invalid signature is blocked; duplicate callback records ledger once', async ({ request }) => {
   if (process.env.USE_DEMO_SERVER !== '1') test.skip(true, 'Needs a wallet sandbox signing fixture');
   const buyer = await login(request, 'buyer');
   const admin = await login(request, 'admin');

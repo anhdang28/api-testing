@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title-a3 desc-a3">
-  <title id="title-a3">Bản đồ 4 Lớp Kiểm thử Bảo mật API trong MiniShop (BOLA, RBAC, Mass Assignment, Auth)</title>
-  <desc id="desc-a3">Minh họa 4 nhóm kiểm thử bảo mật API trọng yếu trên MiniShop kèm Independent Oracle xác nhận dữ liệu không bị thay đổi sau khi bị từ chối.</desc>
+  <title id="title-a3">4-Layer API Security Testing Map in MiniShop (BOLA, RBAC, Mass Assignment, Auth)</title>
+  <desc id="desc-a3">Illustrates 4 critical API security testing layers in MiniShop backed by Independent Oracles verifying zero unauthorized state mutations.</desc>
   <defs>
     <linearGradient id="bg-a3" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#091022"/>
@@ -12,54 +12,54 @@
   <rect x="0" y="0" width="1200" height="6" rx="3" fill="#EF4444"/>
 
   <!-- Header -->
-  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">4 LỚP KIỂM THỬ BẢO MẬT API TRÊN MINISHOP (OWASP API TOP 10)</text>
-  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Không chỉ kiểm 401/403 — Luôn đọc lại dữ liệu bằng quyền chủ sở hữu / admin để xác nhận hệ thống không âm thầm ghi bậy!</text>
+  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">4 LAYERS OF API SECURITY TESTING IN MINISHOP (OWASP API TOP 10)</text>
+  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Never stop at 401/403/404 — Always read back as owner or admin to prove denied requests caused zero hidden mutations!</text>
 
   <!-- Card 1: BOLA / IDOR -->
   <rect x="48" y="108" width="538" height="258" rx="14" fill="#111827" stroke="#EF4444" stroke-width="1.5"/>
-  <text x="72" y="140" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="15" font-weight="700">1. BOLA / IDOR — CHIỀU NGANG (OWASP API1)</text>
-  <text x="72" y="162" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Buyer U-102 cố đọc hoặc hủy đơn hàng O-101 của Buyer U-101</text>
+  <text x="72" y="140" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="15" font-weight="700">1. BOLA / IDOR — HORIZONTAL (OWASP API1)</text>
+  <text x="72" y="162" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Buyer U-102 tries to read or cancel Buyer U-101's order O-101</text>
   <rect x="72" y="178" width="490" height="90" rx="10" fill="#0F172A" stroke="#7F1D1D"/>
-  <text x="88" y="202" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">GET  /orders/O-101  (Bearer U-102) → 403 / 404</text>
-  <text x="88" y="226" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">POST /orders/O-101/cancel (U-102)  → 403 Forbidden</text>
-  <text x="88" y="252" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">Oracle: U-101 gọi GET /orders/O-101 → đơn vẫn NGUYÊN TRẠNG!</text>
-  <text x="72" y="298" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Không trả dữ liệu nhạy cảm của U-101 trong body lỗi.</text>
-  <text x="72" y="322" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Phủ tự động trong Playwright API spec &amp; Node Contract Fixture.</text>
-  <text x="72" y="346" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Casebook: AUTH-03 · ORD-BOLA</text>
+  <text x="88" y="202" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">GET  /orders/O-101 (Bearer U-102)  → 404 not_found</text>
+  <text x="88" y="226" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">POST /orders/O-101/cancel (U-102)  → 404 not_found</text>
+  <text x="88" y="252" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">Oracle: U-101 reads GET /orders/O-101 → still PENDING_PAYMENT!</text>
+  <text x="72" y="298" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Zero leakage of U-101's price, items, or status in error bodies.</text>
+  <text x="72" y="322" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Automated in Playwright API specs &amp; Node Contract Fixture.</text>
+  <text x="72" y="346" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Specs: AUTH-BOLA-01 · AUTH-BOLA-02</text>
 
   <!-- Card 2: RBAC / BFLA -->
   <rect x="614" y="108" width="538" height="258" rx="14" fill="#111827" stroke="#F59E0B" stroke-width="1.5"/>
-  <text x="638" y="140" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="15" font-weight="700">2. RBAC / BFLA — CHIỀU DỌC (OWASP API5)</text>
-  <text x="638" y="162" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Buyer thường cố gọi Endpoint quản trị /qa/* hoặc /admin/*</text>
+  <text x="638" y="140" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="15" font-weight="700">2. RBAC / BFLA — VERTICAL (OWASP API5)</text>
+  <text x="638" y="162" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Standard buyer calls admin-only write or audit endpoints</text>
   <rect x="638" y="178" width="490" height="90" rx="10" fill="#0F172A" stroke="#78350F"/>
   <text x="654" y="202" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="12">GET  /qa/orders (Bearer buyer)      → 403 Forbidden</text>
-  <text x="654" y="226" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="12">POST /admin/products (Bearer buyer) → 403 Forbidden</text>
-  <text x="654" y="252" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">Oracle: Admin đọc lại catalog → sản phẩm giả trả về 404!</text>
-  <text x="638" y="298" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Tách rõ 401 Unauthorized (chưa đăng nhập) vs 403 (sai quyền).</text>
-  <text x="638" y="322" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Chặn lỗi quên middleware phân quyền trên endpoint phụ.</text>
-  <text x="638" y="346" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Casebook: RBAC-01 · Denied-Write 404 Verification</text>
+  <text x="654" y="226" fill="#FDE68A" font-family="ui-monospace, monospace" font-size="12">POST /products (Bearer buyer)       → 403 Forbidden</text>
+  <text x="654" y="252" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">Oracle: GET /products/P-HACK read-back → 404 not_found!</text>
+  <text x="638" y="298" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Clearly separates 401 Unauthorized vs. 403 Forbidden.</text>
+  <text x="638" y="322" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12">• Catches missing role middleware on secondary routes.</text>
+  <text x="638" y="346" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Specs: CAT-AUTH-01 · Denied-Write 404 Verification</text>
 
   <!-- Card 3: Mass Assignment -->
   <rect x="48" y="388" width="538" height="264" rx="14" fill="#111827" stroke="#A78BFA" stroke-width="1.5"/>
-  <text x="72" y="420" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="15" font-weight="700">3. MASS ASSIGNMENT — CHỐNG SỬA GIÁ / TRẠNG THÁI (API3)</text>
-  <text x="72" y="442" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Client chèn thêm trường cấm vào JSON body khi tạo đơn hàng</text>
+  <text x="72" y="420" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="15" font-weight="700">3. MASS ASSIGNMENT — TAMPERED FIELDS (API3)</text>
+  <text x="72" y="442" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Client injects restricted fields into the checkout JSON payload</text>
   <rect x="72" y="458" width="490" height="96" rx="10" fill="#0F172A" stroke="#4C1D95"/>
   <text x="88" y="482" fill="#F87171" font-family="ui-monospace, monospace" font-size="11.5">{ "cartId": "C-1", "totalAmount": 1, "status": "PAID",</text>
-  <text x="88" y="504" fill="#F87171" font-family="ui-monospace, monospace" font-size="11.5">  "ownerId": "admin", "role": "admin" }</text>
-  <text x="88" y="534" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">✓ Server BỎ QUA hoặc TỪ CHỐI mọi field ngoài allowlist!</text>
-  <text x="72" y="584" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Server tự tính totalAmount từ giá catalog = 240,000 VND (không phải 1).</text>
-  <text x="72" y="608" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• status mặc định = PENDING_PAYMENT, ownerId lấy từ JWT đã verify.</text>
-  <text x="72" y="634" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Casebook: MASS-01 (Playwright API Regression Suite)</text>
+  <text x="88" y="504" fill="#F87171" font-family="ui-monospace, monospace" font-size="11.5">  "owner": "U-102" }</text>
+  <text x="88" y="534" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">✓ Server ignores/rejects every field outside its allowlist!</text>
+  <text x="72" y="584" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Server calculates totalAmount from catalog = 240,000 VND (not 1).</text>
+  <text x="72" y="608" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• status stays PENDING_PAYMENT; owner derived from verified token.</text>
+  <text x="72" y="634" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Spec: ORD-SEC-01 (Playwright API Regression Suite)</text>
 
   <!-- Card 4: Token Lifecycle & Revocation -->
   <rect x="614" y="388" width="538" height="264" rx="14" fill="#111827" stroke="#38BDF8" stroke-width="1.5"/>
-  <text x="638" y="420" fill="#7DD3FC" font-family="system-ui, sans-serif" font-size="15" font-weight="700">4. AUTHENTICATION, LOGOUT REVOCATION &amp; LEAK HYGIENE</text>
-  <text x="638" y="442" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Đảm bảo token cũ vô hiệu ngay sau khi logout &amp; không lọt ra log/report</text>
+  <text x="638" y="420" fill="#7DD3FC" font-family="system-ui, sans-serif" font-size="15" font-weight="700">4. TOKEN ROTATION, LOGOUT REVOCATION &amp; HYGIENE</text>
+  <text x="638" y="442" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Revoked tokens fail immediately &amp; never leak into CI reports</text>
   <rect x="638" y="458" width="490" height="96" rx="10" fill="#0F172A" stroke="#1E3A8A"/>
-  <text x="654" y="482" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="12">1. POST /auth/login   → access_token T1 (200 OK)</text>
-  <text x="654" y="506" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="12">2. POST /auth/logout  → Thu hồi T1 (204 / 200)</text>
-  <text x="654" y="530" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="12">3. GET /orders (T1)   → BẮT BUỘC 401 Unauthorized!</text>
-  <text x="638" y="584" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Sai password / thiếu Header / malformed JSON → trả 401/400 rõ ràng.</text>
-  <text x="638" y="608" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Tuyệt đối không in Bearer Token vào Newman HTML/JSON report CI.</text>
-  <text x="638" y="634" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Casebook: AUTH-01..04 + 05-newman/ Report Security</text>
+  <text x="654" y="482" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="12">1. POST /auth/login   → accessToken T1 (200 OK)</text>
+  <text x="654" y="506" fill="#FBBF24" font-family="ui-monospace, monospace" font-size="12">2. POST /auth/logout  → Revokes T1 (200 OK)</text>
+  <text x="654" y="530" fill="#6EE7B7" font-family="ui-monospace, monospace" font-size="12">3. GET /inventory (T1) → MUST return 401 Unauthorized!</text>
+  <text x="638" y="584" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Refresh rotates both access &amp; refresh tokens; old pair returns 401.</text>
+  <text x="638" y="608" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Never commit Bearer tokens or raw Newman JSON reports to Git.</text>
+  <text x="638" y="634" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="11.5">Specs: AUTH-LIFE-01 · AUTH-LOGOUT-01 + 05-newman/</text>
 </svg>

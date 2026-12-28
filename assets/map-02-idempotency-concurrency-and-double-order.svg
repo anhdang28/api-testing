@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680" role="img" aria-labelledby="title-a2 desc-a2">
-  <title id="title-a2">Bản đồ Idempotency Key, Conflict 409 và Concurrency Tranh Tồn kho Cuối</title>
-  <desc id="desc-a2">Minh họa 3 kịch bản cốt lõi của bài toán đặt đơn trùng trên MiniShop: Retry an toàn, Conflict 409 khi đổi payload, và Race Condition tranh tồn kho cuối.</desc>
+  <title id="title-a2">Idempotency Key, 409 Conflict and Stock Concurrency Map</title>
+  <desc id="desc-a2">Illustrates core duplicate-order defenses in MiniShop: Safe Retry, 409 Conflict on payload change, Concurrent Same-Key Promise.all, and Stock Race Condition.</desc>
   <defs>
     <linearGradient id="bg-a2" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#091022"/>
@@ -15,66 +15,66 @@
   <rect x="0" y="0" width="1200" height="6" rx="3" fill="#38BDF8"/>
 
   <!-- Header -->
-  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">IDEMPOTENCY KEY · CONFLICT 409 &amp; CONCURRENCY TRANH TỒN KHO</text>
-  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Giải quyết bài toán trung tâm: Khách bấm Thanh toán 2 lần khi mạng chậm — Tuyệt đối không tạo 2 đơn, không âm kho!</text>
+  <text x="48" y="54" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="700">IDEMPOTENCY KEY · 409 CONFLICT &amp; STOCK CONCURRENCY RACES</text>
+  <text x="48" y="80" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="14">Core scenario: Buyer clicks Checkout twice on a slow network — Never create 2 orders, never double-deduct or oversell stock!</text>
 
   <!-- Scenario 1: Safe Retry -->
   <rect x="48" y="106" width="1104" height="162" rx="14" fill="#0B2219" stroke="#10B981" stroke-width="1.5"/>
-  <text x="72" y="136" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="14" font-weight="700">1. SAFE RETRY — CÙNG IDEMPOTENCY-KEY + CÙNG PAYLOAD (ORD-02)</text>
+  <text x="72" y="136" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="14" font-weight="700">1. SAFE RETRY — SAME IDEMPOTENCY-KEY + SAME PAYLOAD (ORD-IDEM-01 &amp; ORD-IDEM-RACE-01)</text>
 
   <rect x="72" y="152" width="236" height="94" rx="10" fill="#0F172A" stroke="#38BDF8"/>
-  <text x="88" y="176" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Lần 1: POST /orders</text>
+  <text x="88" y="176" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Attempt 1: POST /orders</text>
   <text x="88" y="198" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">Key: idem-ord-101</text>
   <text x="88" y="218" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">qty=2 SKU-RED → 201 Created</text>
-  <text x="88" y="236" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11">Tạo O-101 · Tồn kho: 2 → 0</text>
+  <text x="88" y="236" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="11">Creates O-101 · Stock: 2 → 0</text>
 
   <line x1="308" y1="199" x2="344" y2="199" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-a2)"/>
 
   <rect x="350" y="152" width="256" height="94" rx="10" fill="#0F172A" stroke="#F59E0B"/>
-  <text x="366" y="176" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Mạng chập chờn → Khách bấm lại</text>
-  <text x="366" y="198" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">Key: idem-ord-101 (y hệt)</text>
-  <text x="366" y="218" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">Payload giống hệt lần 1</text>
-  <text x="366" y="236" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="11">Server so hash payload → KHỚP</text>
+  <text x="366" y="176" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Retry / Concurrent Promise.all</text>
+  <text x="366" y="198" fill="#E2E8F0" font-family="ui-monospace, monospace" font-size="11.5">Key: idem-ord-101 (identical)</text>
+  <text x="366" y="218" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="11.5">Exact same payload as Attempt 1</text>
+  <text x="366" y="236" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="11">Server verifies payload → MATCH</text>
 
   <line x1="606" y1="199" x2="642" y2="199" stroke="#38BDF8" stroke-width="2" marker-end="url(#arrow-a2)"/>
 
   <rect x="648" y="152" width="480" height="94" rx="10" fill="#064E3B" fill-opacity="0.6" stroke="#10B981"/>
-  <text x="666" y="176" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Kết quả + 3 Lớp Oracle Xác nhận:</text>
-  <text x="666" y="198" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="12">• Trả HTTP 200 OK kèm đúng mã đơn cũ O-101 (không báo lỗi hết hàng!)</text>
-  <text x="666" y="218" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="12">• GET /qa/orders: Tổng số đơn cho giỏ hàng = đúng 1</text>
-  <text x="666" y="238" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="12">• Tồn kho SKU-RED giữ nguyên = 0 (không trừ lần 2)</text>
+  <text x="666" y="176" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Result + 3-Layer Oracle Proof:</text>
+  <text x="666" y="198" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="12">• Returns original O-101 (never fails with false out-of-stock!)</text>
+  <text x="666" y="218" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="12">• GET /qa/orders?cartId: Total orders === strictly 1</text>
+  <text x="666" y="238" fill="#D1FAE5" font-family="system-ui, sans-serif" font-size="12">• SKU-RED stock stays 0 (never decremented twice)</text>
 
   <!-- Scenario 2: Conflict 409 -->
   <rect x="48" y="290" width="538" height="362" rx="14" fill="#111827" stroke="#F59E0B" stroke-width="1.5"/>
-  <text x="72" y="322" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="14.5" font-weight="700">2. KEY REUSE KHÁC PAYLOAD → 409 CONFLICT</text>
-  <text x="72" y="344" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Bẫy nguy hiểm: Client dùng lại key cũ nhưng đổi số lượng / địa chỉ</text>
+  <text x="72" y="322" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="14.5" font-weight="700">2. KEY REUSE WITH MODIFIED PAYLOAD → 409</text>
+  <text x="72" y="344" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Trap: Client reuses an old key for a different cart or amount</text>
 
   <rect x="72" y="364" width="490" height="122" rx="10" fill="#0F172A" stroke="#78350F"/>
-  <text x="88" y="390" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="12">Req 1: Key="K-99" | body={ cartId: "C-1", note: "A" } → 201</text>
-  <text x="88" y="416" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">Req 2: Key="K-99" | body={ cartId: "C-2", note: "B" } → !!!</text>
-  <text x="88" y="446" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Server so fingerprint payload phát hiện KHÁC NHAU:</text>
-  <text x="88" y="470" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12">→ Từ chối cứng bằng HTTP 409 Conflict (IDEMPOTENCY_KEY_CONFLICT)</text>
+  <text x="88" y="390" fill="#38BDF8" font-family="ui-monospace, monospace" font-size="12">Req 1: Key="K-99" | body={ cartId: "C-1" } → 201</text>
+  <text x="88" y="416" fill="#F87171" font-family="ui-monospace, monospace" font-size="12">Req 2: Key="K-99" | body={ cartId: "C-2" } → !!!</text>
+  <text x="88" y="446" fill="#FDE68A" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Server detects payload mismatch on reused key:</text>
+  <text x="88" y="470" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12">→ Hard reject with HTTP 409 (idempotency_conflict)</text>
 
   <rect x="72" y="504" width="490" height="126" rx="10" fill="#1E293B" stroke="#475569"/>
-  <text x="88" y="530" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Oracle kiểm chứng cho QA (ORD-03):</text>
-  <text x="88" y="554" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Tuyệt đối KHÔNG âm thầm trả đơn C-1 cho request của C-2.</text>
-  <text x="88" y="576" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Không tạo thêm đơn mới cho C-2; tổng order giữ nguyên.</text>
-  <text x="88" y="598" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Kiểm tra thêm: Key rỗng / chỉ khoảng trắng → 400 Bad Request.</text>
+  <text x="88" y="530" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">QA Independent Oracle (ORD-IDEM-02):</text>
+  <text x="88" y="554" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Never silently return C-1's order for C-2's request.</text>
+  <text x="88" y="576" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Zero new orders created for C-2; stock untouched.</text>
+  <text x="88" y="598" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Missing/blank Idempotency-Key → 400 Bad Request.</text>
 
   <!-- Scenario 3: Concurrency Race -->
   <rect x="614" y="290" width="538" height="362" rx="14" fill="#111827" stroke="#A78BFA" stroke-width="1.5"/>
-  <text x="638" y="322" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="14.5" font-weight="700">3. CONCURRENCY RACE — TRANH 2 ÁO CUỐI CÙNG</text>
-  <text x="638" y="344" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">2 khách U-101 và U-102 bấm mua cùng lúc bằng Promise.all()</text>
+  <text x="638" y="322" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="14.5" font-weight="700">3. CONCURRENCY RACE — LAST 2 UNITS IN STOCK</text>
+  <text x="638" y="344" fill="#94A3B8" font-family="system-ui, sans-serif" font-size="12">Buyers U-101 and U-102 race simultaneously via Promise.all()</text>
 
   <rect x="638" y="364" width="490" height="122" rx="10" fill="#0F172A" stroke="#4C1D95"/>
-  <text x="654" y="390" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Kho ban đầu: SKU-RED stock = 2</text>
-  <text x="654" y="416" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">• Khách U-101 (Key A, mua 2)  ──▶ Thắng: 201 Created (stock 2 → 0)</text>
-  <text x="654" y="440" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12">• Khách U-102 (Key B, mua 2)  ──▶ Thua: 409 Out of Stock</text>
-  <text x="654" y="468" fill="#DDD6FE" font-family="system-ui, sans-serif" font-size="11.5">Bất biến (Invariant): Tập status sắp xếp = [201, 409] · KHÔNG BAO GIỜ [201, 201]!</text>
+  <text x="654" y="390" fill="#38BDF8" font-family="system-ui, sans-serif" font-size="12" font-weight="700">Initial inventory: SKU-RED stock = 2</text>
+  <text x="654" y="416" fill="#6EE7B7" font-family="system-ui, sans-serif" font-size="12">• Buyer U-101 (Key A, qty 2) ──▶ Winner: 201 Created (2 → 0)</text>
+  <text x="654" y="440" fill="#FCA5A5" font-family="system-ui, sans-serif" font-size="12">• Buyer U-102 (Key B, qty 2) ──▶ Rejected: 409 Out of Stock</text>
+  <text x="654" y="468" fill="#DDD6FE" font-family="system-ui, sans-serif" font-size="11.5">Invariant: Sorted statuses === [201, 409] · NEVER [201, 201]!</text>
 
   <rect x="638" y="504" width="490" height="126" rx="10" fill="#1E293B" stroke="#475569"/>
-  <text x="654" y="530" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Oracle kiểm chứng cho QA (CONC-01):</text>
-  <text x="654" y="554" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Tồn kho cuối SKU-RED = 0 (cấm âm kho -2!).</text>
-  <text x="654" y="576" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Chỉ có đúng 1 đơn hàng tồn tại trong /qa/orders.</text>
-  <text x="654" y="598" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Lưu ý phạm vi: Demo in-memory ≠ Distributed DB Lock Production.</text>
+  <text x="654" y="530" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">QA Independent Oracle (INV-RACE-01):</text>
+  <text x="654" y="554" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Final SKU-RED stock === 0 (never oversold to -2!).</text>
+  <text x="654" y="576" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Strictly 1 order exists in /qa/orders audit.</text>
+  <text x="654" y="598" fill="#E2E8F0" font-family="system-ui, sans-serif" font-size="12">• Scope note: In-memory demo ≠ distributed DB locks in prod.</text>
 </svg>

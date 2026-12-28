@@ -4,7 +4,7 @@ import { cartWithItem, login, resetDemo } from './support';
 
 test.beforeEach(async ({ request }) => { await resetDemo(request); });
 
-test('INV-RACE-01: hai buyer tranh hai sản phẩm còn lại', async ({ request }) => {
+test('INV-RACE-01: two buyers race for the last two units in stock', async ({ request }) => {
   const a = await login(request, 'buyer');
   const b = await login(request, 'other');
   const admin = await login(request, 'admin');
@@ -27,7 +27,7 @@ test('INV-RACE-01: hai buyer tranh hai sản phẩm còn lại', async ({ reques
   }
 });
 
-test('ORD-IDEM-RACE-01: một buyer gửi đồng thời 2 request cùng Idempotency-Key chỉ tạo 1 order và trừ kho 1 lần', async ({ request }) => {
+test('ORD-IDEM-RACE-01: concurrent Promise.all with same Idempotency-Key creates one order and deducts stock once', async ({ request }) => {
   const buyer = await login(request, 'buyer');
   const admin = await login(request, 'admin');
   const cartId = await cartWithItem(request, buyer.headers, 2);

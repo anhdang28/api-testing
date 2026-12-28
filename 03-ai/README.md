@@ -1,91 +1,89 @@
-# 3. API testing với AI: 1.000 case xanh có nghĩa gì?
+# 3. API Testing with AI: What Do 1,000 Green Cases Actually Mean?
 
-## Câu chuyện
+## Story
 
-Trong kịch bản giả định, một agent đọc 20 endpoint trong luồng MiniShop ↔ ví ABC và đề xuất 1.000 test case. Dashboard hiện 980 PASS. Nhưng không có case nào gửi lại `POST /orders` sau timeout, cũng không kiểm tra ví đã thu tiền mấy lần. QA không cần thêm một con số đẹp; QA cần **case đúng rủi ro, expected có nguồn và evidence chứng minh trạng thái hệ thống**.
+In a hypothetical scenario, an AI agent reads the 20 endpoints in the MiniShop ↔ Wallet ABC flow and generates 1,000 test cases. The dashboard flashes 980 PASS. Yet not a single test replays `POST /orders` after a timeout or checks how many times the wallet charged the buyer. QA does not need another impressive vanity number; QA needs **risk-targeted cases, contract-sourced expectations, and independent state evidence**.
 
-## 3.0. Đo tác dụng trong một dự án cụ thể
+## 3.0. Measuring Impact on a Real Project
 
-Giả sử luồng MiniShop ↔ ví ABC có [20 endpoint](../01-api-testing/README.md). Bảng sau là **mô hình tính thử (minh họa phương pháp đo ROI)**, không phải số liệu từ một dự án production cụ thể:
+Take the [20-endpoint MiniShop ↔ Wallet ABC flow](../01-api-testing/README.md). The table below is an **illustrative ROI calculation model**, not production telemetry:
 
-| Bước | Cách tính minh họa | Ý nghĩa |
+| Stage | Illustrative Calculation | Practical Meaning |
 | --- | --- | --- |
-| Sinh ứng viên | 20 endpoint × trung bình 50 góc kiểm tra = **1.000 đề xuất** | Đây là inventory để review, chưa phải 1.000 test case hợp lệ |
-| Lọc trùng/không áp dụng | 1.000 − 280 = **720 case riêng biệt** | Gộp case cùng expected và cùng rủi ro; ghi lý do loại |
-| Chọn regression theo rủi ro | 300 case quan trọng, gồm checkout/auth/payment | Không tự động hóa mọi case chỉ để tăng tỷ lệ |
-| Chọn automation | 180 case ổn định, có oracle và data setup | 120 case còn lại chạy manual/exploratory theo kế hoạch |
-| Baseline manual | 300 × 4 phút = **1.200 phút = 20 giờ/run** | Cần đo thực tế nếu muốn dùng làm thành tích |
-| Sau automation | 20 phút CI + 70 phút triage + 120 × 4 phút manual = **570 phút = 9,5 giờ/run** | Tiết kiệm giả định **10,5 giờ/run (52,5%)** |
+| Candidate generation | 20 endpoints × avg. 50 angles = **1,000 proposals** | Review inventory only — not 1,000 validated test cases |
+| Deduplicate / filter N/A | 1,000 − 280 = **720 distinct cases** | Merge cases sharing the same partition and oracle; log exclusion reasons |
+| Risk-based regression | 300 high-value cases covering checkout/auth/payment | Never automate everything just to inflate ratios |
+| Automation scope | 180 stable cases with deterministic setup and oracles | Remaining 120 stay planned manual/exploratory checks |
+| Manual baseline | 300 × 4 min = **1,200 min = 20 hrs/run** | Must be measured on real runs before citing as results |
+| Post-automation | 20 min CI + 70 min triage + 120 × 4 min manual = **570 min = 9.5 hrs/run** | Estimated savings: **10.5 hrs/run (52.5%)** |
 
-Nếu tốn 60 giờ xây bộ automation và 4 giờ/tháng bảo trì, với 4 lần regression/tháng thì lợi ích ròng giả định là `4 × 10,5 − 4 = 38 giờ/tháng`; hoàn vốn khoảng `60/38 ≈ 1,6 tháng`. Công thức chỉ có giá trị khi thời gian thủ công, triage, flakiness, bảo trì và số lần release được đo từ dự án thật.
+If building the suite takes 60 hours and maintenance takes 4 hours/month across 4 regressions/month, net monthly savings equal `4 × 10.5 − 4 = 38 hrs/month` (~1.6 months payback). This formula only holds when manual execution time, triage overhead, flakiness, and maintenance are measured honestly.
 
-**Chỉ số nên theo dõi cùng nhau:** số yêu cầu rủi ro cao có case và run mới; số regression được bắt trước release; thời gian từ code change đến feedback; tỉ lệ test flaky/xanh giả; thời gian QA điều tra fail; lỗi lọt production; chi phí bảo trì. `PASS/total` một mình không chứng minh feature mới không ảnh hưởng feature cũ.
+**Metrics to track together:** high-risk requirements backed by recent verified runs; pre-release regressions caught; time from code change to feedback; flaky/false-green rate; failure triage time; escaped production defects; maintenance cost. `PASS/total` alone never proves a new feature left existing flows intact.
 
 > [!IMPORTANT]
-> **Đừng trộn các loại coverage:** Chốt trước tập `N` yêu cầu đã xác nhận trong scope. Với cùng mẫu số đó, tách rõ 3 chỉ số theo chuẩn traceability:
-> - `D/N` — đã thiết kế đầy đủ test case (có expected source & oracle)
-> - `A/N` — đã có test automation được review
-> - `V/N` — đã kiểm chứng bằng lần chạy mới có evidence
+> **Never mix coverage metrics:** Fix the denominator `N` of confirmed in-scope requirements first, then report three distinct traceability metrics:
+> - `D/N` — Designed (complete case with expected source & oracle)
+> - `A/N` — Automated (reviewed test code)
+> - `V/N` — Verified (recent execution with real evidence)
 >
-> Một yêu cầu còn thiếu biến thể rủi ro cao chưa được tính là đủ ở mức tương ứng. 1.000 case AI đề xuất chỉ là **candidate inventory**, không làm tăng `V/N`.
+> A requirement missing a high-risk edge case does not count as covered. 1,000 AI-proposed candidates are **inventory**, never `V/N`.
 
-## 3.1. Thiết lập và làm việc với Codex, Antigravity, Claude Code
+## 3.1. Working with Codex, Antigravity, and Claude Code
 
-Ba công cụ đều có thể đọc repo, hỗ trợ viết/chỉnh test và dùng skill; khả năng cụ thể thay đổi theo phiên bản, quyền và môi trường. Bảng ưu/nhược dưới đây là **đánh giá cho workflow QA MiniShop**, không phải cam kết của nhà cung cấp.
+All three tools can read repositories, draft/refactor tests, and load reusable skills; exact behavior depends on versions, permissions, and environments.
 
-| Công cụ | Setup gọn cho repo QA | Hợp khi | Cần kiểm soát |
+| Tool | Compact QA Repo Setup | Best Fit When | What QA Must Control |
 | --- | --- | --- | --- |
-| **Codex** | Mở `api-testing` trong Codex/CLI; ghi quy tắc bền vững ở `AGENTS.md`; cung cấp spec, case ID và môi trường; dùng skill mẫu nếu đã cài vào vị trí được phiên bản Codex hỗ trợ | QA/dev muốn làm việc trực tiếp với code, diff, terminal và review theo repo | Kiểm quyền chạy lệnh, quyền mạng, dữ liệu được gửi cho agent; xem diff và kết quả test thật |
-| **Google Antigravity** | Mở project; đặt skill cấp workspace trong `.agents/skills/<name>/SKILL.md`; giao nhiệm vụ theo một case/luồng và xem artifact/diff | Muốn quản lý task agent theo workspace, editor/terminal/browser | Tránh để agent chạy test ghi dữ liệu trên môi trường chung; kiểm kết quả và đường dẫn skill theo phiên bản |
-| **Claude Code** | Mở terminal trong repo, chạy `claude`; đặt quy tắc repo trong `CLAUDE.md` hoặc `AGENTS.md` theo hướng dẫn hiện hành; skill trong `.claude/skills/<name>/SKILL.md` | Team quen terminal, muốn review code và chia nhỏ công việc | Context từ repo có thể thiếu quyết định nghiệp vụ; kiểm lệnh, secret và bằng chứng chạy |
+| **Codex** | Open `api-testing` in Codex/CLI; store persistent rules in `AGENTS.md`; supply spec, case IDs, and target env; register skills per your Codex version | Working directly with code, diffs, terminal runs, and PR reviews | Command/network permissions, data shared with the agent, diff and real run verification |
+| **Google Antigravity** | Open the project; place workspace skills in `.agents/skills/<name>/SKILL.md`; scope tasks per case/flow and inspect artifacts/diffs | Managing agent tasks across editor, terminal, and browser in one workspace | Prevent write tests against shared environments; verify actual execution outputs |
+| **Claude Code** | Open a terminal at repo root and run `claude`; place repo rules in `CLAUDE.md` or `AGENTS.md`; skills in `.claude/skills/<name>/SKILL.md` | Terminal-first workflows, iterative code review, and modular delegation | Repo context may miss unrecorded business rules; verify commands, secrets, and run evidence |
 
-**Cách thực hành một vòng trên từng công cụ:**
+**One disciplined loop across all three tools:**
 
-| Bước | Codex | Antigravity | Claude Code |
+| Step | Codex | Antigravity | Claude Code |
 | --- | --- | --- | --- |
-| Chuẩn bị | Mở workspace `api-testing`, cho agent đọc casebook và test code; đăng ký skill theo bản Codex đang dùng | Mở project, đặt bản sao skill vào `.agents/skills/design-api-tests/`, kiểm workspace scope | Mở terminal ở root, đặt bản sao skill vào `.claude/skills/design-api-tests/`, chạy `claude` |
-| Giao việc | Dùng prompt thiết kế ở [AI QA lab](review-playbook.md), yêu cầu chỉ xuất matrix trước | Cùng prompt, yêu cầu artifact matrix/diff, không cho chạy ghi dữ liệu ngoài demo | Cùng prompt, yêu cầu source→case→oracle và danh sách câu hỏi |
-| Kiểm kết quả | QA sửa expected; yêu cầu implement 1–2 P0, xem diff, chạy fixture nếu có quyền | Đọc artifact và diff; xác nhận môi trường trước khi agent thao tác | Xem diff/lệnh terminal; tách agent review hoặc review tay với phản ví dụ |
-| Chốt | Ghi case ID, đường dẫn test, lệnh, run ID, gap | Cùng chuẩn bằng chứng | Cùng chuẩn bằng chứng |
+| Prepare | Open `api-testing`, point agent to casebook + test code, load skill | Open workspace, copy skill to `.agents/skills/design-api-tests/` | Open terminal at root, copy skill to `.claude/skills/design-api-tests/`, run `claude` |
+| Assign | Use the design prompt in [AI QA Lab](review-playbook.md) — request matrix only first | Same prompt; require matrix/diff review before running any write requests | Same prompt; require source→case→oracle mapping and open questions |
+| Verify | QA locks expected values; implement 1–2 P0s, inspect diff, run fixture | Review artifact/diff; confirm target env before execution | Review diff/commands; run a separate adversarial review pass |
+| Record | Log case ID, test path, command, run ID, residual gaps | Same evidence standard | Same evidence standard |
 
-Ba tool có giao diện/quyền khác nhau, nên **đầu ra QA phải giống nhau**: case có nguồn, code có oracle và report có bằng chứng. Chưa có quyền chạy thì ghi NOT RUN. Không copy skill vào repo thật nếu team đã có quy tắc/skill khác mà chưa đối chiếu; bản trong đây là ví dụ để review.
+Interfaces and permissions vary, yet **QA output standards stay identical**: sourced expectations, oracle-backed code, and evidence-backed verdicts. If execution is blocked, record `NOT RUN`.
 
-**Một prompt có đầu vào rõ:**
+**Example prompt with crisp constraints:**
 
-> Đọc hợp đồng MiniShop cho `POST /orders` và quy tắc Idempotency-Key. Tách điều đã xác nhận, suy luận và câu hỏi. Tạo test matrix có case ID, rủi ro, expected source và cách chứng minh side effect. Chưa sửa code. Đánh dấu case trùng và case chưa có oracle.
+> Read the MiniShop contract for `POST /orders` and its `Idempotency-Key` rules. Separate confirmed facts, inferences, and open questions. Produce a test matrix with case ID, risk, expected source, and independent side-effect oracle. Do not edit code yet. Flag duplicates and missing oracles.
 
-Sau khi QA chốt expected, mới yêu cầu agent viết test cho case đã chọn, chạy trên môi trường được phép và báo `file:line`, lệnh chạy, kết quả, gap. Cách này giữ AI ở vai trò **đề xuất và thực thi có kiểm chứng**; QA vẫn quyết định rủi ro và kỳ vọng nghiệp vụ.
+Only after QA locks the expectations should the agent write test code, execute against an approved environment, and report `file:line`, commands, results, and gaps. See the [AI Review Playbook](review-playbook.md) for the complete two-pass prompts.
 
-[AI QA lab](review-playbook.md) có prompt đầy đủ cho **agent thiết kế → QA chốt → agent độc lập tìm phản ví dụ**, ví dụ code xanh giả, cách gộp case trùng và bảng đo công sức review/maintenance. Có thể áp dụng cùng một quy trình trên cả ba công cụ; đường dẫn skill và quyền chạy lệnh phải theo phiên bản thực tế.
+**Setup references:** [Codex quickstart](https://learn.chatgpt.com/docs/quickstart) & [Codex skills](https://learn.chatgpt.com/docs/build-skills); [Antigravity skills](https://antigravity.google/docs/skills); [Claude Code overview](https://code.claude.com/docs/en/overview) & [skills](https://code.claude.com/docs/en/skills).
 
-**Nguồn setup:** [Codex quickstart](https://learn.chatgpt.com/docs/quickstart) và [Codex skills](https://learn.chatgpt.com/docs/build-skills); [Antigravity skills](https://antigravity.google/docs/skills); [Claude Code overview](https://code.claude.com/docs/en/overview) và [skills](https://code.claude.com/docs/en/skills). Kiểm tài liệu của phiên bản đang dùng trước khi áp dụng đường dẫn cấu hình.
+## 3.2. Building an Effective API Testing Skill
 
-## 3.2. Build skill API testing hiệu quả
+The reusable [`design-api-tests` skill](api-testing-skill/SKILL.md) turns a repeatable QA workflow into a structured procedure: read primary sources → filter cases by risk → bind expectations to sources → write tests on request → run and report evidence. The [common cases reference](api-testing-skill/references/common-cases.md) acts as a menu filtered by contract, never a blind multiplication template.
 
-[Skill mẫu `design-api-tests`](api-testing-skill/SKILL.md) biến một yêu cầu lặp lại thành quy trình: đọc nguồn → chọn case theo rủi ro → nối expected với nguồn → viết test khi được yêu cầu → chạy và báo bằng chứng. [Thư viện common cases](api-testing-skill/references/common-cases.md) cho GET list/detail, POST, PATCH/DELETE, auth, async/webhook, upload; mỗi mục là **gợi ý cần lọc theo hợp đồng**, không phải checklist tự động nhân bản cho mọi API.
+### Common Defects AI Introduces into Test Suites
 
-### Các lỗi AI hay tạo trong bộ test
-
-| Lỗi | Dấu hiệu trong MiniShop | Cách review |
+| Failure Mode | MiniShop Symptom | How QA Catches It |
 | --- | --- | --- |
-| **Xanh giả** | Chỉ assert `status=201`, không đọc lại order/reservation | Hỏi “nếu server tạo hai đơn, test này có đỏ không?” |
-| **Sót case** | 1.000 case nhưng thiếu retry sau timeout hoặc callback lặp | So case inventory với rủi ro/requirement, kiểm gap theo loại API |
-| **AI tự đoán yêu cầu** | Tự gán 403 cho mọi trường hợp không có quyền | Gắn expected với spec/ticket; chưa rõ thì ghi câu hỏi |
-| **Case trùng** | 20 biến thể đều gửi title rỗng và chờ cùng lỗi | Gộp theo partition/rule và giữ biến thể có giá trị mới |
-| **Assertion quá cứng** | Mong `orderId=123`, response time luôn dưới 200 ms | Chỉ khóa bất biến từ hợp đồng; ID/timing động theo môi trường |
-| **Assertion quá lỏng** | `status < 500`, body chỉ “có id” | Kiểm status đúng, schema, giá, trạng thái, side effect |
-| **Lộ dữ liệu** | Agent commit environment có bearer token hoặc log khách hàng | Dùng secret store; review diff/report; mask trước khi chia sẻ |
-| **Reviewer agent đồng thuận giả** | Reviewer chỉ lặp lại lời agent viết test | Cho reviewer đọc nguồn và test độc lập, yêu cầu tìm phản ví dụ cụ thể |
+| **False greens** | Asserts `status=201` without auditing orders or inventory | Ask: "If the backend creates 2 orders, does this test turn red?" |
+| **Missed risks** | 1,000 tests yet zero post-commit timeouts or duplicate webhooks | Cross-check inventory against high-risk business flows |
+| **Invented requirements** | Assumes `403` for every unauthorized call without checking policy | Bind every expectation to a spec/ticket; escalate unknowns as `OPEN QUESTION` |
+| **Duplicate bloat** | 20 empty-string variants hitting the exact same validation branch | Merge by equivalence partition unless a variant tests a distinct risk |
+| **Brittle assertions** | Hardcodes `orderId=123` or arbitrary `< 200ms` latency | Assert contract invariants, not dynamic IDs or local timings |
+| **Loose assertions** | `status < 500` or "body has an id" | Assert exact status, schema, price, state, and side effects |
+| **Secret leakage** | Commits environment files with live bearer tokens or customer logs | Use secret stores, review diffs, redact before sharing |
+| **Rubber-stamp reviewer** | Second agent simply agrees with the first agent | Require concrete counterexamples showing how a bug slips past assertions |
 
-### Hai lượt review có tác dụng khác nhau
+### Two Distinct Review Passes
 
-1. **QA review yêu cầu và thiết kế:** expected source, rủi ro, partition, case trùng, trường hợp chưa rõ.
-2. **Reviewer độc lập review test đã viết:** xem source và code, đặt tình huống bug giả định (“server tạo hai order nhưng trả cùng ID”) để thử xem assertion có bắt được không; kiểm test data, cleanup, secret và báo cáo run.
+1. **QA Design Review:** verify expected sources, risks, partitions, duplicates, and open questions.
+2. **Independent Counterexample Review:** read contract and test code cold, hypothesize concrete backend bugs ("server writes 2 orders yet returns the same ID"), and prove whether assertions catch them; check isolation, cleanup, secrets, and reporting honesty.
 
-Reviewer không tự “approve” nghiệp vụ thay QA. Nếu không chạy được test, ghi **NOT RUN** cùng nguyên nhân; không suy ra PASS từ việc code nhìn có vẻ đúng.
+An AI reviewer never approves business logic on QA's behalf. Unexecuted code is `NOT RUN`, never an inferred PASS.
 
-**Nguồn:** [OpenAI/Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Antigravity agent skills](https://antigravity.google/docs/skills) · [Claude Code skills](https://code.claude.com/docs/en/skills).
+**Sources:** [OpenAI/Codex skills](https://learn.chatgpt.com/docs/build-skills) · [Antigravity agent skills](https://antigravity.google/docs/skills) · [Claude Code skills](https://code.claude.com/docs/en/skills).
 
 ---
 
-[← Phần 2: Playwright API Automation](../02-playwright/README.md) · [🏠 Trang chủ](../README.md) · [Đọc tiếp: AI Review Playbook →](review-playbook.md) · [Phần 4: Postman →](../04-postman/README.md)
+[← Part 2: Playwright API Automation](../02-playwright/README.md) · [🏠 Home](../README.md) · [Next: AI Review Playbook →](review-playbook.md) · [Part 4: Postman →](../04-postman/README.md)
