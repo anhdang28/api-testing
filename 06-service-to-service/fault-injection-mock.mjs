@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 
-const VALID_FAULT_MODES = new Set(['normal', 'timeout_after_commit', 'http_502_once']);
+const VALID_FAULT_MODES = new Set(['normal', 'timeout_after_commit', 'http_502_once', 'in_flight_delay']);
 const REPLAY_WINDOW_SECONDS = 300;
 
 function readRequestBody(req) {
@@ -25,18 +25,30 @@ function sendJson(res, status, payload) {
 
 /**
  * Controllable Wallet ABC HTTP mock server for third-party fault injection testing.
- * Supports modes: 'normal', 'timeout_after_commit', 'http_502_once'.
+ * Supports modes: 'normal', 'timeout_after_commit', 'http_502_once', 'in_flight_delay'.
  */
 export function createWalletAbcMock({
   webhookSecret = 'demo-webhook-secret',
-  timeoutDelayMs = 250
+  timeoutDelayMs = 250,
+  processingDelayMs = 80
 } = {}) {
   let faultMode = 'normal';
   const intentsByKey = new Map();
   const intentsByPaymentId = new Map();
+  const inFlightKeys = new Set();
   const http502ConsumedKeys = new Set();
   const activeTimers = new Set();
   const activeSockets = new Set();
+
+  function waitMs(ms) {
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        activeTimers.delete(timer);
+        resolve();
+      }, ms);
+      activeTimers.add(timer);
+    });
+  }
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -70,6 +82,10 @@ export function createWalletAbcMock({
         return sendJson(res, 502, { code: 'upstream_bad_gateway' });
       }
 
+      if (inFlightKeys.has(idempotencyKey)) {
+        return sendJson(res, 409, { code: 'idempotency_in_flight' });
+      }
+
       let intent = intentsByKey.get(idempotencyKey);
       if (intent) {
         if (
@@ -80,6 +96,14 @@ export function createWalletAbcMock({
           return sendJson(res, 409, { code: 'idempotency_conflict' });
         }
       } else {
+        if (faultMode === 'in_flight_delay') {
+          inFlightKeys.add(idempotencyKey);
+          try {
+            await waitMs(processingDelayMs);
+          } finally {
+            inFlightKeys.delete(idempotencyKey);
+          }
+        }
         // Commit intent into Wallet ABC state FIRST (critical for timeout_after_commit simulation).
         intent = {
           paymentId: `PAY-${randomUUID().slice(0, 8)}`,

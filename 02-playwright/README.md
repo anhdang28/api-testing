@@ -33,11 +33,11 @@ example-repo/
     ├── auth.spec.ts                # token rotation, logout revocation, BOLA read & cancel
     ├── orders.spec.ts              # retry, conflict 409, boundary stock, mass assignment, cleanup
     ├── products.spec.ts            # paging, 404, buyer bị chặn + verify 404
-    ├── concurrency.spec.ts         # hai buyer tranh stock cuối
+    ├── concurrency.spec.ts         # hai buyer tranh stock cuối + 1 buyer bắn Promise.all trùng Idempotency-Key
     └── webhook.spec.ts             # HMAC signature, replay, mismatch, duplicate, PAID cancel guard
 ```
 
-**Chạy thử:** `cd 02-playwright/example-repo && npm ci --ignore-scripts && npm run typecheck && npm run test:demo`. Playwright tự bật demo server ở `127.0.0.1:3000`, reset state trước từng test, chạy **14 API test qua HTTP** rồi tắt server. Nếu môi trường không cho mở localhost, `npm run test:fixture` vẫn kiểm 5 tình huống cốt lõi bằng handler trực tiếp. Xem danh sách đầy đủ từng case tại [example-repo/README.md](example-repo/README.md).
+**Chạy thử:** `cd 02-playwright/example-repo && npm ci --ignore-scripts && npm run typecheck && npm run test:demo`. Playwright tự bật demo server ở `127.0.0.1:3000`, reset state trước từng test, chạy **15 API test qua HTTP** rồi tắt server. Nếu môi trường không cho mở localhost, `npm run test:fixture` vẫn kiểm 5 tình huống cốt lõi bằng handler trực tiếp. Xem danh sách đầy đủ từng case tại [example-repo/README.md](example-repo/README.md).
 
 ### Những quyết định QA thể hiện trong code
 

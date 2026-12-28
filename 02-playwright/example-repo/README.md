@@ -5,7 +5,7 @@
 
 Demo server triển khai phần lõi của [20 endpoint trong câu chuyện](../../01-api-testing/README.md): auth/refresh/logout, product list/detail/admin write, inventory read, cart, order/cancel, webhook HMAC và hai API audit (`/qa/orders`, `/qa/payments`) dành riêng cho demo. **Chưa triển khai** upload ảnh, reservation API nội bộ, payment intent của ví ABC, cache/rate limit hay refund.
 
-## Danh sách 14 Playwright API Test Cases
+## Danh sách 15 Playwright API Test Cases
 
 | Case ID | File | Kịch bản kiểm tra | Oracle độc lập / Side effect |
 | --- | --- | --- | --- |
@@ -22,6 +22,7 @@ Demo server triển khai phần lõi của [20 endpoint trong câu chuyện](../
 | `CAT-AUTH-01` | [products.spec.ts](tests/products.spec.ts) | Buyer gọi `POST /products` (RBAC) | `403` + đọc lại `GET /products/P-HACK` phải trả `404` |
 | `CAT-NOTFOUND-01` | [products.spec.ts](tests/products.spec.ts) | Đọc ID sản phẩm không tồn tại | `404 not_found` |
 | `INV-RACE-01` | [concurrency.spec.ts](tests/concurrency.spec.ts) | 2 buyer cùng checkout 2 chiếc cuối (`Promise.all`) | Đúng `[201, 409]`, admin audit `1` order, stock cuối `0` |
+| `ORD-IDEM-RACE-01` | [concurrency.spec.ts](tests/concurrency.spec.ts) | 1 buyer gửi đồng thời 2 request `POST /orders` cùng `Idempotency-Key` (`Promise.all`) | Cùng `orderId`, admin audit `1` order, stock chỉ trừ 1 lần và cleanup trả về `2` |
 | `PAY-WEBHOOK-03` | [webhook.spec.ts](tests/webhook.spec.ts) | Sai chữ ký → timestamp cũ → sai amount → PAID hợp lệ → lặp event → xung đột payload → thử hủy đơn PAID | Order chuyển `PAID`, đúng `1` ledger row, hủy đơn PAID trả `409` và stock vẫn `0` |
 
 Ngoài ra, [demo-server.contract.test.mjs](demo-server.contract.test.mjs) chạy **5 contract smoke test** trực tiếp bằng `node --test` (không cần cài package hay mở cổng localhost), gồm cả kiểm tra JSON root sai (`null`, `[]`, `{broken`).
@@ -37,7 +38,7 @@ npm run typecheck
 npm run test:demo
 ```
 
-`test:demo` tự bật MiniShop ở `127.0.0.1:3000`, chạy **14 Playwright API tests** rồi tắt server. Test đăng nhập qua `/auth/login` bằng tài khoản fixture công khai: `buyer@example.test`, `other@example.test`, `admin@example.test` (mật khẩu chung `demo-only-password` — chỉ dành cho demo).
+`test:demo` tự bật MiniShop ở `127.0.0.1:3000`, chạy **15 Playwright API tests** rồi tắt server. Test đăng nhập qua `/auth/login` bằng tài khoản fixture công khai: `buyer@example.test`, `other@example.test`, `admin@example.test` (mật khẩu chung `demo-only-password` — chỉ dành cho demo).
 
 Để chạy **Postman / Newman**, bật server ở terminal thứ nhất bằng `npm run demo`, sau đó chạy collection theo [phần 4](../../04-postman/README.md) hoặc [phần 5](../../05-newman/README.md). Restart demo server trước mỗi full run để stock về `2`. (`POST /qa/reset` chỉ tồn tại trong demo, không triển khai trên production.)
 

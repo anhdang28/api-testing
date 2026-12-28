@@ -9,6 +9,8 @@
 
 ![API Testing, Idempotency, Contract Verification, HMAC Webhooks and Fault Injection Banner](./assets/hero-api-testing-banner.jpg)
 
+> 🌐 **Language:** **Tiếng Việt** (`vi` branch — local) · [English (`main` branch)](https://github.com/anhdang28/api-testing/tree/main)
+
 > **Một response `201 Created` vẫn có thể là bug.**  
 > Repo tổng hợp kiến thức, tư duy thiết kế test và code thực hành kiểm thử API qua hệ thống mô phỏng **MiniShop ↔ Ví điện tử ABC** — đi từ bài toán nghiệp vụ rủi ro cao (đặt trùng đơn, trừ kho sai, phân quyền BOLA, webhook trễ/lặp) đến automation bằng **Playwright**, **Postman**, **Newman**, **CI/CD** và quy trình **dùng AI có kiểm chứng**.
 
@@ -27,7 +29,7 @@
 | **[map-02-idempotency-concurrency-and-double-order.svg](./assets/map-02-idempotency-concurrency-and-double-order.svg)** | Giải phẫu **Safe Retry (`200`)**, **Key Reuse khác payload (`409`)** & **Concurrency tranh stock cuối (`[201, 409]`)** | [Phần 2: Playwright API](./02-playwright/README.md) |
 | **[map-03-api-security-bola-rbac-mass-assignment.svg](./assets/map-03-api-security-bola-rbac-mass-assignment.svg)** | 4 lớp kiểm thử bảo mật API (**BOLA/IDOR**, **RBAC**, **Mass Assignment**, **Logout Revocation**) kèm bằng chứng đọc lại `404` | [12 Tình huống nâng cao](./01-api-testing/advanced-scenarios.md) |
 | **[map-04-postman-newman-playwright-ci-pipeline.svg](./assets/map-04-postman-newman-playwright-ci-pipeline.svg)** | Chuỗi **6 folders / 17 requests Postman**, so sánh **4 công cụ trên 1 hợp đồng** & sơ đồ CI Fail-Fast | [Phần 4: Postman](./04-postman/README.md) |
-| **[map-05-service-to-service-contract-diff-and-faults.svg](./assets/map-05-service-to-service-contract-diff-and-faults.svg)** | **OpenAPI 3.1 Contract Diff** (5 loại Breaking Changes), **HMAC Webhook** & **Fault Injection (`timeout_after_commit`, `502`, `FI-01..06`)** | [Phần 6: Service-to-Service](./06-service-to-service/README.md) |
+| **[map-05-service-to-service-contract-diff-and-faults.svg](./assets/map-05-service-to-service-contract-diff-and-faults.svg)** | **OpenAPI 3.1 Contract Diff** (5 loại Breaking Changes), **HMAC Webhook** & **Fault Injection (`timeout_after_commit`, `502`, `in_flight_delay`, `FI-01..07`)** | [Phần 6: Service-to-Service](./06-service-to-service/README.md) |
 
 ---
 
@@ -51,11 +53,11 @@ flowchart LR
 | Phần | Trọng tâm kiến thức | Tài liệu & thực hành |
 | --- | --- | --- |
 | **[1. Kiến thức API Testing](01-api-testing/README.md)** | Phân tích hợp đồng API, kỹ thuật thiết kế test (ISTQB), bảo mật (OWASP API Top 10) & chọn oracle | 20 endpoint, [Casebook](01-api-testing/casebook.md), [12 tình huống nâng cao](01-api-testing/advanced-scenarios.md), [Template](01-api-testing/templates.md), [Chọn công cụ](01-api-testing/tools.md) |
-| **[2. Playwright API Automation](02-playwright/README.md)** | Tự động hóa API không mở browser: idempotency, BOLA, RBAC, mass assignment, concurrency & webhook | [Demo server in-memory](02-playwright/example-repo/README.md), 14 Playwright HTTP specs & 5 Node contract smoke tests |
+| **[2. Playwright API Automation](02-playwright/README.md)** | Tự động hóa API không mở browser: idempotency, BOLA, RBAC, mass assignment, concurrency & webhook | [Demo server in-memory](02-playwright/example-repo/README.md), 15 Playwright HTTP specs & 5 Node contract smoke tests |
 | **[3. API Testing với AI](03-ai/README.md)** | Quy trình 2 lượt agent (thiết kế → tìm phản ví dụ), tránh coverage ảo và xanh giả | Mô hình đo ROI, setup Codex / Antigravity / Claude Code, [Review Playbook](03-ai/review-playbook.md), [Skill mẫu](03-ai/api-testing-skill/SKILL.md) |
 | **[4. Postman](04-postman/README.md)** | Chạy luồng nhiều API có chaining biến, negative cases và kiểm tra side effect | [Collection 17 request](04-postman/MiniShop.postman_collection.json), environment mẫu & fixture runner |
 | **[5. Newman & CI](05-newman/README.md)** | Chạy collection v2.1 trên CLI/CI, xử lý `--bail`, exit code, cleanup và bảo mật report | Lệnh chạy local/staging & [GitHub Actions workflow](.github/workflows/api-demo.yml) |
-| **[6. Hai Service Giao Tiếp](06-service-to-service/README.md)** | Kiểm thử ranh giới service: expose API, HMAC webhook, contract diff & fault injection | [OpenAPI v1/v2 Contract Diff](06-service-to-service/contract-diff.mjs), [Wallet Fault Mock](06-service-to-service/fault-injection-mock.mjs) & 9 test `CT-01..FI-06` |
+| **[6. Hai Service Giao Tiếp](06-service-to-service/README.md)** | Kiểm thử ranh giới service: expose API, HMAC webhook, contract diff & fault injection | [OpenAPI v1/v2 Contract Diff](06-service-to-service/contract-diff.mjs), [Wallet Fault Mock](06-service-to-service/fault-injection-mock.mjs) & 10 test `CT-01..FI-07` |
 
 ---
 
@@ -76,10 +78,10 @@ Chi tiết đầy đủ môi trường, lệnh chạy và phạm vi giới hạn
 | Hạng mục kiểm tra | Lệnh thực thi | Kết quả | Phạm vi xác nhận |
 | --- | --- | --- | --- |
 | Node Contract Fixture | `npm run test:fixture` | **5/5 PASS** | Retry, webhook HMAC/duplicate, auth/BOLA, concurrency, invalid JSON |
-| Service-to-Service Contract & Fault Lab | `node --test 06-service-to-service/service-to-service.test.mjs` | **9/9 PASS** | OpenAPI v1↔v2 breaking diff (`CT-01..CT-03`), `timeout_after_commit`, `502`, duplicate/out-of-order/mismatch webhook (`FI-01..FI-06`) |
+| Service-to-Service Contract & Fault Lab | `node --test 06-service-to-service/service-to-service.test.mjs` | **10/10 PASS** | OpenAPI v1↔v2 breaking diff (`CT-01..CT-03`), `timeout_after_commit`, `502`, `in_flight_delay` concurrent `Promise.all` lock, duplicate/out-of-order/mismatch webhook (`FI-01..FI-07`) |
 | Postman Fixture Runner | `node 04-postman/collection-fixture-runner.mjs` | **17/17 PASS** (44 checks) | Biến môi trường, chaining & assertion scripts (không HTTP) |
 | TypeScript Strict Check | `npm run typecheck` | **0 errors** | Toàn bộ Playwright specs & config (`strict: true`) |
-| Playwright API Suite (HTTP) | `npm run test:demo` | **14/14 PASS** (~514ms) | Auth/logout/BOLA, idempotency, boundary, mass assignment, concurrency, webhook |
+| Playwright API Suite (HTTP) | `npm run test:demo` | **15/15 PASS** | Auth/logout/BOLA, idempotency (sequential + concurrent `Promise.all`), boundary, mass assignment, stock race, webhook |
 | Newman CLI Regression (HTTP) | `npx newman@6.2.3 run ...` | **17/17 PASS** (17 assertions) | Toàn bộ 6 folder trên `http://127.0.0.1:3000` |
 
 > [!IMPORTANT]
@@ -95,13 +97,13 @@ Yêu cầu: **Node.js 22+** (khuyến nghị).
 # 1. Chạy contract smoke test không cần cài package hay mở cổng localhost
 npm run test:fixture --prefix 02-playwright/example-repo
 
-# 2. Chạy Service-to-Service Contract Diff & Fault Injection Mock Lab (9 tests)
+# 2. Chạy Service-to-Service Contract Diff & Fault Injection Mock Lab (10 tests)
 node --test 06-service-to-service/service-to-service.test.mjs
 
 # 3. Chạy 17 request Postman qua handler trực tiếp (không cần Newman)
 node 04-postman/collection-fixture-runner.mjs
 
-# 4. Cài dependency và chạy đầy đủ Typecheck + 14 Playwright API tests qua HTTP
+# 4. Cài dependency và chạy đầy đủ Typecheck + 15 Playwright API tests qua HTTP
 cd 02-playwright/example-repo
 npm ci --ignore-scripts
 npm run typecheck
@@ -132,7 +134,7 @@ api-testing/
 ├── 01-api-testing/                       # Lý thuyết, 20 endpoint, casebook, 12 tình huống, template & tools
 ├── 02-playwright/
 │   ├── README.md                         # Chiến lược chọn lớp test & review automation code
-│   └── example-repo/                     # MiniShop demo server, 14 Playwright specs, verification log
+│   └── example-repo/                     # MiniShop demo server, 15 Playwright specs, verification log
 ├── 03-ai/
 │   ├── README.md                         # Đo ROI, setup Codex / Antigravity / Claude Code
 │   ├── review-playbook.md                # Quy trình 2 lượt agent & chống xanh giả
@@ -143,7 +145,7 @@ api-testing/
     ├── contracts/                        # OpenAPI 3.1 specs: v1 baseline, v2-compatible, v2-breaking
     ├── contract-diff.mjs                 # Bộ phát hiện breaking/additive changes giữa 2 contract
     ├── fault-injection-mock.mjs          # Wallet ABC fault mock + resilient MiniShop coordinator
-    └── service-to-service.test.mjs       # 9 test (CT-01..CT-03, FI-01..FI-06) chạy bằng node:test
+    └── service-to-service.test.mjs       # 10 test (CT-01..CT-03, FI-01..FI-07) chạy bằng node:test
 ```
 
 ---

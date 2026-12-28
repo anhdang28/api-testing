@@ -97,10 +97,10 @@ flowchart LR
     Diff --> Gate["CI Compatibility Gate (CT-01..CT-03)"]
 
     Coord["MiniShop Coordinator"] -->|"POST /payments/intents (Idempotency-Key)"| Mock["Wallet ABC Fault Mock"]
-    Mock -->|"timeout_after_commit / http_502_once"| Coord
+    Mock -->|"timeout_after_commit / http_502_once / in_flight_delay"| Coord
     Coord -->|"GET /payments/intents/:key (Reconcile)"| Mock
     Mock -->|"Signed Webhook (HMAC-SHA256)"| Coord
-    Coord --> Audit["Oracle: Order + Ledger + Alerts (FI-01..FI-06)"]
+    Coord --> Audit["Oracle: Order + Ledger + Alerts (FI-01..FI-07)"]
 ```
 
 ### Cấu trúc file của Lab
@@ -111,8 +111,8 @@ flowchart LR
 | [`contracts/wallet-abc-openapi.v2-compatible.json`](contracts/wallet-abc-openapi.v2-compatible.json) | Tiến hóa tương thích ngược: thêm request optional `metadata`, response optional `riskScore` và endpoint mới `GET /payments/intents/{paymentId}` |
 | [`contracts/wallet-abc-openapi.v2-breaking.json`](contracts/wallet-abc-openapi.v2-breaking.json) | Cố ý cài 4 breaking change thực tế so với v1 để kiểm chứng khả năng bắt lỗi của CI gate |
 | [`contract-diff.mjs`](contract-diff.mjs) | Bộ so sánh contract `diffContracts(baselineSpec, candidateSpec)` phát hiện breaking change & ghi nhận additive change |
-| [`fault-injection-mock.mjs`](fault-injection-mock.mjs) | `createWalletAbcMock` (bơm lỗi `timeout_after_commit`, `http_502_once`) và `createMiniShopCoordinator` (retry/reconcile + HMAC + state machine + đối soát) |
-| [`service-to-service.test.mjs`](service-to-service.test.mjs) | Bộ 9 test `node:test` (`CT-01`..`CT-03` và `FI-01`..`FI-06`) kiểm bằng oracle độc lập ở cả hai phía |
+| [`fault-injection-mock.mjs`](fault-injection-mock.mjs) | `createWalletAbcMock` (bơm lỗi `timeout_after_commit`, `http_502_once`, `in_flight_delay`) và `createMiniShopCoordinator` (retry/reconcile + HMAC + state machine + đối soát) |
+| [`service-to-service.test.mjs`](service-to-service.test.mjs) | Bộ 10 test `node:test` (`CT-01`..`CT-03` và `FI-01`..`FI-07`) kiểm bằng oracle độc lập ở cả hai phía |
 
 ### Các quy tắc phát hiện Breaking Change (`contract-diff.mjs`)
 
@@ -127,7 +127,7 @@ flowchart LR
 > [!TIP]
 > Các thay đổi mang tính mở rộng an toàn (**additive changes**) như thêm field request không bắt buộc (`metadata`), thêm field response mới (`riskScore`), hoặc mở thêm endpoint (`GET /payments/intents/{paymentId}`) được ghi nhận trong `additiveChanges` và vẫn giữ `compatible: true`.
 
-### Danh mục 9 test trong `service-to-service.test.mjs`
+### Danh mục 10 test trong `service-to-service.test.mjs`
 
 | Case ID | Nhóm | Tình huống mô phỏng | Oracle kiểm chứng độc lập |
 | --- | --- | --- | --- |
@@ -140,11 +140,12 @@ flowchart LR
 | `FI-04` | State Machine | Webhook `FAILED` đến trễ sau khi đơn đã `PAID` | Từ chối `409 invalid_state_transition`, đơn vẫn `PAID`, ledger giữ 1 row |
 | `FI-05` | Reconciliation | Webhook chữ ký HMAC hợp lệ nhưng sai tiền (`120000` vs `240000`) | Từ chối `422`, đơn giữ `PENDING_PAYMENT`, 0 ledger row, ghi nhận alert `RECONCILIATION_MISMATCH` |
 | `FI-06` | Webhook Security | Chữ ký HMAC sai và timestamp hết hạn (> 300 giây) | Đều trả `401`, không đổi trạng thái đơn và không phát sinh ledger row |
+| `FI-07` | Concurrent In-Flight Lock | 2 request `POST /payments/intents` bắn đồng thời (`Promise.all`) với cùng `Idempotency-Key` trong chế độ `in_flight_delay` | Đúng `[201, 409]` (`idempotency_in_flight`), replay sau khi hoàn tất trả lại đúng `paymentId`, ví ABC commit **đúng 1 intent** (0 double-charge) |
 
 ### Cách chạy Lab tại máy local
 
 ```bash
-# Chạy đầy đủ 9 test Contract Testing + Fault Injection Mock Lab
+# Chạy đầy đủ 10 test Contract Testing + Fault Injection Mock Lab
 node --test 06-service-to-service/service-to-service.test.mjs
 
 # Chạy CLI so sánh trực tiếp v1 với v2-compatible (exit code 0)

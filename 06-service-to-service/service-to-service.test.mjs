@@ -343,3 +343,46 @@ test('FI-06: invalid HMAC signature and expired timestamp (>300s) are rejected 4
     await walletMock.close();
   }
 });
+
+test('FI-07: concurrent Promise.all with same idempotency key rejects in-flight duplicate 409 and commits exactly 1 intent', async () => {
+  const walletMock = createWalletAbcMock({
+    webhookSecret: 'demo-webhook-secret',
+    processingDelayMs: 80
+  });
+  const { baseUrl } = await walletMock.start();
+  try {
+    walletMock.setFaultMode('in_flight_delay');
+    const idempotencyKey = `key-${randomUUID()}`;
+    const payload = JSON.stringify({ orderId: 'O-107', amount: 240000, currency: 'VND' });
+    const headers = { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey };
+
+    const [firstRes, secondRes] = await Promise.all([
+      fetch(`${baseUrl}/payments/intents`, { method: 'POST', headers, body: payload }),
+      fetch(`${baseUrl}/payments/intents`, { method: 'POST', headers, body: payload })
+    ]);
+
+    const statuses = [firstRes.status, secondRes.status].sort((a, b) => a - b);
+    assert.deepEqual(statuses, [201, 409]);
+
+    const firstBody = await firstRes.json();
+    const secondBody = await secondRes.json();
+    const createdBody = firstRes.status === 201 ? firstBody : secondBody;
+    const conflictBody = firstRes.status === 409 ? firstBody : secondBody;
+
+    assert.equal(conflictBody.code, 'idempotency_in_flight');
+    assert.ok(typeof createdBody.paymentId === 'string' && createdBody.paymentId.startsWith('PAY-'));
+
+    // Safe replay after completion returns the exact same paymentId.
+    const replayRes = await fetch(`${baseUrl}/payments/intents`, { method: 'POST', headers, body: payload });
+    assert.equal(replayRes.status, 201);
+    const replayBody = await replayRes.json();
+    assert.equal(replayBody.paymentId, createdBody.paymentId);
+
+    // Independent oracle on Wallet ABC side: strictly ONE intent committed.
+    const walletIntents = walletMock.getIntents();
+    assert.equal(walletIntents.length, 1);
+    assert.equal(walletIntents[0].paymentId, createdBody.paymentId);
+  } finally {
+    await walletMock.close();
+  }
+});

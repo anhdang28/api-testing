@@ -26,3 +26,41 @@ test('INV-RACE-01: hai buyer tranh hai sản phẩm còn lại', async ({ reques
     expect((await request.post(`/orders/${orderId}/cancel`, { headers: winner.headers })).status()).toBe(200);
   }
 });
+
+test('ORD-IDEM-RACE-01: một buyer gửi đồng thời 2 request cùng Idempotency-Key chỉ tạo 1 order và trừ kho 1 lần', async ({ request }) => {
+  const buyer = await login(request, 'buyer');
+  const admin = await login(request, 'admin');
+  const cartId = await cartWithItem(request, buyer.headers, 2);
+  const options = {
+    headers: { ...buyer.headers, 'Idempotency-Key': randomUUID() },
+    data: { cartId }
+  };
+
+  const [one, two] = await Promise.all([
+    request.post('/orders', options),
+    request.post('/orders', options)
+  ]);
+
+  expect(one.status()).toBe(201);
+  expect(two.status()).toBe(201);
+  const bodyOne = await one.json() as { orderId: string; totalAmount: number };
+  const bodyTwo = await two.json() as { orderId: string; totalAmount: number };
+  expect(bodyTwo.orderId).toBe(bodyOne.orderId);
+
+  try {
+    const audit = await request.get(`/qa/orders?cartId=${cartId}`, { headers: admin.headers });
+    expect(audit.status()).toBe(200);
+    const audited = await audit.json() as { total: number; data: { orderId: string }[] };
+    expect(audited.total).toBe(1);
+    expect(audited.data[0].orderId).toBe(bodyOne.orderId);
+
+    const stock = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
+    expect(stock.status()).toBe(200);
+    expect((await stock.json()).availableQty).toBe(0);
+  } finally {
+    const cancel = await request.post(`/orders/${bodyOne.orderId}/cancel`, { headers: buyer.headers });
+    expect(cancel.status()).toBe(200);
+    const restored = await request.get('/inventory/SKU-RED', { headers: buyer.headers });
+    expect((await restored.json()).availableQty).toBe(2);
+  }
+});
